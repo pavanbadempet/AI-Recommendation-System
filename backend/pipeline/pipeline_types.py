@@ -1,5 +1,5 @@
 """
-Shared pipeline dataclasses for the APEX Movie Recommendation System.
+Shared pipeline dataclasses for the APEX AI Recommendation System.
 
 This module defines the data types that flow between the three pipeline stages:
   - CandidateItem  (output of RetrievalPipeline)

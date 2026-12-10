@@ -2,7 +2,7 @@
 
 ## Overview
 
-This spec closes the four remaining gaps to bring the APEX Movie Recommendation System to a 10/10 production-readiness rating. All frontend pages, hooks, and component updates are already implemented. The work is purely backend, infrastructure, and documentation.
+This spec closes the four remaining gaps to bring the APEX AI Recommendation System to a 10/10 production-readiness rating. All frontend pages, hooks, and component updates are already implemented. The work is purely backend, infrastructure, and documentation.
 
 The four tracks are independent and can be executed in parallel:
 

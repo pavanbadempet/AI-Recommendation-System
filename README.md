@@ -1,5 +1,5 @@
 ---
-title: Movie Recommendation System
+title: AI Recommendation System
 emoji: 🎬
 colorFrom: blue
 colorTo: indigo

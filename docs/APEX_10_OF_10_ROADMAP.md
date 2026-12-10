@@ -155,7 +155,7 @@ Changes:
 - `nova-backend` → `apex-backend` in `docker-compose.yml`
 - `nova_db.sqlite3` → `apex.db` in `backend/database.py` default
 - `"Demo Media Co"` seed → `"APEX Demo Tenant"` in `sql/postgres_init.sql`
-- README repo description updated from "Movie Recommendation System" to "APEX API"
+- README repo description updated from "AI Recommendation System" to "APEX API"
 
 ---
 

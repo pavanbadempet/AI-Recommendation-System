@@ -1,5 +1,5 @@
 {
-  "name": "movie-recommendation-system",
+  "name": "ai-recommendation-system",
   "private": true,
   "version": "1.0.0",
   "packageManager": "bun@1.2.0",

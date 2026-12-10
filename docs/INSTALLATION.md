@@ -4,8 +4,8 @@
 
 ### 1. Clone Repository
 ```bash
-git clone https://github.com/pavanbadempet/Movie-Recommendation-System.git
-cd Movie-Recommendation-System
+git clone https://github.com/pavanbadempet/AI-Recommendation-System.git
+cd AI-Recommendation-System
 ```
 
 ### 2. Local Development

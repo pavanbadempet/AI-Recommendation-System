@@ -18,7 +18,7 @@ def create_streaming_job():
             {
                 "task_key": "step_01b_streaming_events",
                 "notebook_task": {
-                    "notebook_path": "/Users/pavan9b@gmail.com/Movie-Recommendation-System/databricks_notebooks/01b_streaming_events",
+                    "notebook_path": "/Users/pavan9b@gmail.com/AI-Recommendation-System/databricks_notebooks/01b_streaming_events",
                     "source": "WORKSPACE",
                 },
             }

@@ -1,8 +1,8 @@
-# Delta Lake Implementation for Movie Recommendation System
+# Delta Lake Implementation for AI Recommendation System
 
 ## Overview
 
-This document describes the Delta Lake implementation for the Movie Recommendation System, which includes the Medallion Architecture with Bronze, Silver, and Gold layers, as well as the integration with SBERT + FAISS for recommendations.
+This document describes the Delta Lake implementation for the AI Recommendation System, which includes the Medallion Architecture with Bronze, Silver, and Gold layers, as well as the integration with SBERT + FAISS for recommendations.
 
 ## Implementation Summary
 

@@ -1,4 +1,4 @@
-name = "movie-recommendation-system"
+name = "ai-recommendation-system"
 main = "cloudflare_worker/index.ts"
 compatibility_date = "2026-08-01"
 

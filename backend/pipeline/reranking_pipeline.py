@@ -1,5 +1,5 @@
 """
-Reranking pipeline (Stage 3) for the APEX Movie Recommendation System.
+Reranking pipeline (Stage 3) for the APEX AI Recommendation System.
 
 This module implements the third and final stage of the 3-stage recommendation
 pipeline.  It takes a list of :class:`~backend.pipeline_types.RankedItem`

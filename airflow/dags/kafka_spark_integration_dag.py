@@ -1,5 +1,5 @@
 """
-Kafka and Spark Integration DAG for Movie Recommendation System
+Kafka and Spark Integration DAG for AI Recommendation System
 
 This DAG demonstrates how to integrate Kafka event streaming with Spark processing
 in the movie recommendation pipeline using the new Kafka cluster for Bronze layer.

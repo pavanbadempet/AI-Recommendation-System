@@ -23,7 +23,7 @@ import pytest
 def run_e2e_suite() -> int:
     """Execute all 4 E2E test tiers and output formatted report."""
     print("=" * 80)
-    print("🎬  NOVA MOVIE RECOMMENDATION SYSTEM — FULL E2E TEST SUITE")
+    print("🎬  NOVA AI RECOMMENDATION SYSTEM — FULL E2E TEST SUITE")
     print("=" * 80)
     print(f"Target Directory: {os.path.join(REPO_ROOT, 'tests', 'e2e')}")
     print(f"Python Runtime:  {sys.version.split()[0]}")

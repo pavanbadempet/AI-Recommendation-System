@@ -2,7 +2,7 @@
 
 ## Overview
 
-This feature closes the remaining 0.5-point gap in the APEX Movie Recommendation System's architecture and design score by addressing five structural deficiencies:
+This feature closes the remaining 0.5-point gap in the APEX AI Recommendation System's architecture and design score by addressing five structural deficiencies:
 
 1. **Missing ADRs** — No documented rationale for the 6-model ensemble composition or blend weights
 2. **No visual diagram** — README lacks a system-level architecture diagram

@@ -1,5 +1,5 @@
 """
-Ranking pipeline (Stage 2) for the APEX Movie Recommendation System.
+Ranking pipeline (Stage 2) for the APEX AI Recommendation System.
 
 This module implements the second stage of the 3-stage recommendation pipeline.
 It takes a list of :class:`~backend.pipeline_types.CandidateItem` objects from

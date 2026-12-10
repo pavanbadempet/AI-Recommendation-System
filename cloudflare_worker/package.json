@@ -1,0 +1,12 @@
+{
+  "name": "movie-rec-edge-gateway",
+  "version": "1.0.0",
+  "description": "Cloudflare Worker Edge Gateway for AI Cinema Recommendation System",
+  "main": "index.ts",
+  "scripts": {
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240923.0"
+  }
+}

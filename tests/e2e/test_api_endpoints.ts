@@ -188,8 +188,8 @@ describe("Tier 1: Feature Coverage", () => {
       const recs = res.body?.recommendations || res.body?.results || [];
       if (recs.length >= 2) {
         for (let i = 0; i < recs.length - 1; i++) {
-          const s1 = recs[i].similarity_score ?? recs[i].score ?? 1;
-          const s2 = recs[i + 1].similarity_score ?? recs[i + 1].score ?? 0;
+          const s1 = recs[i].score ?? recs[i].similarity_score ?? 1;
+          const s2 = recs[i + 1].score ?? recs[i + 1].similarity_score ?? 0;
           expect(s1).toBeGreaterThanOrEqual(s2);
         }
       }
@@ -675,8 +675,8 @@ export async function runAllApiTests(): Promise<{ passed: number; failed: number
     const recs = res.body?.recommendations || res.body?.results || [];
     if (recs.length >= 2) {
       for (let i = 0; i < recs.length - 1; i++) {
-        const s1 = recs[i].similarity_score ?? recs[i].score ?? 1;
-        const s2 = recs[i + 1].similarity_score ?? recs[i + 1].score ?? 0;
+        const s1 = recs[i].score ?? recs[i].similarity_score ?? 1;
+        const s2 = recs[i + 1].score ?? recs[i + 1].similarity_score ?? 0;
         if (s1 < s2) throw new Error(`Sort order violation: ${s1} < ${s2}`);
       }
     }

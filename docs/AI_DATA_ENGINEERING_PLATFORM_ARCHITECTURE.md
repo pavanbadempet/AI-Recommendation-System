@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document outlines the high-level architecture for a scalable AI Data Engineering Platform that builds upon the existing Movie-Recommendation-System while addressing enterprise-scale requirements for AI/ML workloads, real-time processing, and data governance.
+This document outlines the high-level architecture for a scalable AI Data Engineering Platform that builds upon the existing AI-Recommendation-System while addressing enterprise-scale requirements for AI/ML workloads, real-time processing, and data governance.
 
 ## Architecture Diagram
 

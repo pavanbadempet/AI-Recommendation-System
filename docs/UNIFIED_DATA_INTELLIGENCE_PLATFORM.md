@@ -1,6 +1,6 @@
 # Unified Data Intelligence Platform Architecture
 
-The **APEX Movie Recommendation System** implements an open, vendor-neutral **Unified Data & AI Intelligence Platform** matching Databricks platform capabilities 1-to-1 using open enterprise standards: **Apache Spark 4.2**, **Delta Lake 4.3**, **Lakeflow Declarative Ingestion**, **OpenLineage**, and a **Multi-Agent AI Architecture**.
+The **APEX AI Recommendation System** implements an open, vendor-neutral **Unified Data & AI Intelligence Platform** matching Databricks platform capabilities 1-to-1 using open enterprise standards: **Apache Spark 4.2**, **Delta Lake 4.3**, **Lakeflow Declarative Ingestion**, **OpenLineage**, and a **Multi-Agent AI Architecture**.
 
 ---
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-Unified Management CLI for Movie Recommendation System.
+Unified Management CLI for AI Recommendation System.
 Usage:
     python manage.py setup      # Install dependencies
     python manage.py etl        # Run Data Pipeline

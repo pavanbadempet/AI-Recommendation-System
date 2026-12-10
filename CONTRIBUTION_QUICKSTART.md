@@ -13,11 +13,11 @@
 ```bash
 # Fork the repository on GitHub first
 # Then clone your fork
-git clone https://github.com/YOUR_USERNAME/Movie-Recommendation-System.git
-cd Movie-Recommendation-System
+git clone https://github.com/YOUR_USERNAME/AI-Recommendation-System.git
+cd AI-Recommendation-System
 
 # Add upstream remote
-git remote add upstream https://github.com/pavanbadempet/Movie-Recommendation-System.git
+git remote add upstream https://github.com/pavanbadempet/AI-Recommendation-System.git
 ```
 
 ### Step 2: Create Virtual Environment (1 minute)

@@ -3,7 +3,7 @@
 
 **Authors:** Pavan Badempet
 **Date:** May 2026
-**Repository:** github.com/pavanbadempet/Movie-Recommendation-System
+**Repository:** github.com/pavanbadempet/AI-Recommendation-System
 
 ---
 
@@ -301,8 +301,8 @@ Every result in this paper can be reproduced with:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/pavanbadempet/Movie-Recommendation-System.git
-cd Movie-Recommendation-System
+git clone https://github.com/pavanbadempet/AI-Recommendation-System.git
+cd AI-Recommendation-System
 
 # 2. Install dependencies
 pip install -r requirements.txt

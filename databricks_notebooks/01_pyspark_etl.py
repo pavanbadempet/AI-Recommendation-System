@@ -295,7 +295,7 @@ def load_gold_data(spark):
     try:
         import mlflow
 
-        mlflow.set_experiment("/Users/pavan9b@gmail.com/Movie-Recommendation-System-Experiment")
+        mlflow.set_experiment("/Users/pavan9b@gmail.com/AI-Recommendation-System-Experiment")
         with mlflow.start_run(run_name="PySpark_Medallion_Gold_ETL"):
             mlflow.log_metric("total_movies_processed", incoming_df.count())
             mlflow.log_param("compute_type", "Standard_Serverless_Photon")

@@ -22,7 +22,7 @@ def force_update_notebooks():
 
     for nb in NOTEBOOKS:
         local_path = f"databricks_notebooks/{nb}.py"
-        workspace_path = f"/Users/pavan9b@gmail.com/Movie-Recommendation-System/databricks_notebooks/{nb}"
+        workspace_path = f"/Users/pavan9b@gmail.com/AI-Recommendation-System/databricks_notebooks/{nb}"
 
         if os.path.exists(local_path):
             with open(local_path, encoding="utf-8") as f:

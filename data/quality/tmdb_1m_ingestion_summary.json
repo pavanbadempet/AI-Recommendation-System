@@ -8,7 +8,7 @@
   "silver_parquet_mb": 49.53,
   "total_pipeline_time_seconds": 12.21,
   "throughput_rows_per_second": 102070.8,
-  "bronze_path": "C:\\Users\\pavan\\OneDrive\\Documents\\GitHub\\Movie-Recommendation-System\\data\\datalake\\bronze\\movies_raw_09_18_2026.parquet",
-  "silver_path": "C:\\Users\\pavan\\OneDrive\\Documents\\GitHub\\Movie-Recommendation-System\\data\\datalake\\silver\\dim_movies_1m.parquet",
+  "bronze_path": "C:\\Users\\pavan\\OneDrive\\Documents\\GitHub\\AI-Recommendation-System\\data\\datalake\\bronze\\movies_raw_09_18_2026.parquet",
+  "silver_path": "C:\\Users\\pavan\\OneDrive\\Documents\\GitHub\\AI-Recommendation-System\\data\\datalake\\silver\\dim_movies_1m.parquet",
   "timestamp_utc": "2026-09-18T18:33:58.362123+00:00"
 }

@@ -29,7 +29,7 @@ async function checkServerHealth(url: string, maxRetries = 5, retryDelayMs = 500
 
 async function main() {
   console.log("========================================================================");
-  console.log("🎬 APEX MOVIE RECOMMENDATION SYSTEM — E2E TEST & BENCHMARK SUITE");
+  console.log("🎬 APEX AI RECOMMENDATION SYSTEM — E2E TEST & BENCHMARK SUITE");
   console.log(`   Target Server: ${BASE_URL}`);
   console.log(`   Timestamp    : ${new Date().toISOString()}`);
   console.log("========================================================================\n");

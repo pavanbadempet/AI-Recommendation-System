@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-This document captures the significant architectural decisions made in the APEX Movie Recommendation System. Each record follows the standard **Context → Decision → Consequences** format and is intended to give reviewers and future maintainers a clear rationale for why the system is built the way it is, without requiring them to read source code.
+This document captures the significant architectural decisions made in the APEX AI Recommendation System. Each record follows the standard **Context → Decision → Consequences** format and is intended to give reviewers and future maintainers a clear rationale for why the system is built the way it is, without requiring them to read source code.
 
 ---
 

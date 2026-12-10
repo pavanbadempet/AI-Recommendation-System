@@ -1,5 +1,5 @@
 """
-Retrieval pipeline (Stage 1) for the APEX Movie Recommendation System.
+Retrieval pipeline (Stage 1) for the APEX AI Recommendation System.
 
 This module implements the first stage of the 3-stage recommendation pipeline.
 It queries up to three retrieval sources — TurboVec ANN index, TF-IDF sparse index,

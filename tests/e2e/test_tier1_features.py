@@ -1,4 +1,4 @@
-"""Tier 1: Feature Isolation Tests for APEX Movie Recommendation System.
+"""Tier 1: Feature Isolation Tests for APEX AI Recommendation System.
 
 Verifies nominal execution, contract compliance, schema validation, and offline / resource
 guarantees for all core platform endpoints and background serving components.

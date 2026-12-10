@@ -1,4 +1,4 @@
-# Daily data refresh workflow for Movie Recommendation System
+# Daily data refresh workflow for AI Recommendation System
 # Triggers Kaggle notebook (with GPU) via API push
 # The notebook generates embeddings, FAISS index, and uploads ALL to HuggingFace
 

@@ -18,7 +18,7 @@ def force_git_reset_and_pull():
     create_payload = {
         "url": "https://github.com/pavanbadempet/AI-Recommendation-System.git",
         "provider": "gitHub",
-        "path": "/Users/pavan9b@gmail.com/Movie-Recommendation-System",
+        "path": "/Users/pavan9b@gmail.com/AI-Recommendation-System",
     }
     c_res = requests.post(f"{DATABRICKS_HOST}/api/2.0/repos", headers=HEADERS, json=create_payload)
     print(f"Re-create Repo Status: {c_res.status_code} - {c_res.text}")

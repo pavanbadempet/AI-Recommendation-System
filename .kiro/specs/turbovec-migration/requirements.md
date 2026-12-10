@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This feature migrates the Movie Recommendation System's vector index from FAISS to TurboVec
+This feature migrates the AI Recommendation System's vector index from FAISS to TurboVec
 (`turbovec.TurboQuantIndex`). TurboVec is a Rust-based ANN library with Python bindings,
 built on Google Research's TurboQuant algorithm (ICLR 2026). It provides a drop-in inner-product
 search interface with no training step, 2–4 bits-per-dimension compression, and hand-written

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The APEX Perfect Score feature closes the four remaining gaps that prevent the APEX Movie Recommendation System from achieving a 10/10 rating across all evaluation dimensions. The system currently scores 9.5/10 on ML Completeness (ensemble weights for KAN, Hyperbolic, and Diffusion are zero; offline evaluation metrics are pending), 8.5/10 on Testing Completeness (five property tests from the adaptive-serving-tiers spec are unwritten; no coverage gate; no mutation testing), 6.5/10 on Frontend Completeness (the React SPA exposes only a fraction of the backend's capability), and 8/10 on Spec Completeness (four tasks from the adaptive-serving-tiers spec remain partially implemented).
+The APEX Perfect Score feature closes the four remaining gaps that prevent the APEX AI Recommendation System from achieving a 10/10 rating across all evaluation dimensions. The system currently scores 9.5/10 on ML Completeness (ensemble weights for KAN, Hyperbolic, and Diffusion are zero; offline evaluation metrics are pending), 8.5/10 on Testing Completeness (five property tests from the adaptive-serving-tiers spec are unwritten; no coverage gate; no mutation testing), 6.5/10 on Frontend Completeness (the React SPA exposes only a fraction of the backend's capability), and 8/10 on Spec Completeness (four tasks from the adaptive-serving-tiers spec remain partially implemented).
 
 These four gaps are addressed as a single cohesive feature set so that every dimension reaches 10/10 simultaneously. The work is organized into four requirements groups that can be executed in parallel where dependencies allow.
 

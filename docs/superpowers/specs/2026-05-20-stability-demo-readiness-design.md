@@ -2,7 +2,7 @@
 
 ## Context
 
-The project is a full-stack movie recommendation system with a React/Vite frontend, FastAPI backend, ETL scripts, model artifacts, Docker/Render deployment files, and a broad test suite. The current worktree has many unrelated uncommitted changes, so implementation must stay tightly scoped and avoid reverting user work.
+The project is a full-stack ai recommendation system with a React/Vite frontend, FastAPI backend, ETL scripts, model artifacts, Docker/Render deployment files, and a broad test suite. The current worktree has many unrelated uncommitted changes, so implementation must stay tightly scoped and avoid reverting user work.
 
 The audit found that the frontend builds, but the backend and deployment path are not reliable enough for a clean demo. The full test suite currently reports 240 passing tests, 4 skipped tests, and 7 failing tests. The failures cluster around auth/API-key behavior, PySpark SCD ordering, CLIP vision encoding, and SASRec ensemble dimensions.
 

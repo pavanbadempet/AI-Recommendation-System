@@ -1,5 +1,5 @@
 """
-Offline evaluation pipeline for the APEX Movie Recommendation System.
+Offline evaluation pipeline for the APEX AI Recommendation System.
 
 Implements leave-one-out evaluation against MovieLens 100K.
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the technical design for closing the four remaining gaps in the APEX Movie Recommendation System. The work is organized into four parallel tracks that can be executed concurrently where dependencies allow.
+This document describes the technical design for closing the four remaining gaps in the APEX AI Recommendation System. The work is organized into four parallel tracks that can be executed concurrently where dependencies allow.
 
 ---
 

@@ -1,5 +1,5 @@
 """
-Ablation study for the APEX Movie Recommendation System ensemble.
+Ablation study for the APEX AI Recommendation System ensemble.
 
 Measures the marginal contribution of each of the 6 ensemble models
 (LightGCN, Quantum, SASRec, KAN, Hyperbolic, Diffusion) by running

@@ -7,7 +7,9 @@ import requests
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 DATABRICKS_HOST = "https://dbc-0d2f31ec-d157.cloud.databricks.com"
 DATABRICKS_TOKEN = os.environ.get("DATABRICKS_TOKEN", "")
-CLOUDFLARE_WORKER_URL = "https://movie-recommendation-system.pavan9b.workers.dev"
+CLOUDFLARE_WORKER_URL = os.environ.get(
+    "CLOUDFLARE_WORKER_URL", "https://ai-recommendation-system.pavan9b.workers.dev"
+)
 
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 
@@ -66,7 +68,7 @@ def get_system_status():
         "🇸🇬 *Neon Region:* AWS Singapore (`ap-southeast-1`)\n"
         "🌐 *Vector Cluster:* 10 Shards (5.12 GB Free Storage)\n"
         "🛠️ *Microservices:* 10 Dedicated DB Projects (Account 2)\n"
-        "⚡ *Cloudflare Edge:* `movie-recommendation-system` (15ms AI)\n"
+        "⚡ *Cloudflare Edge:* `ai-recommendation-system` (15ms AI)\n"
         "🤗 *HuggingFace Space:* `pavanbadempet/movie-rec-api`\n"
         "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
         "_Tap buttons below for complete phone control:_"
@@ -129,7 +131,7 @@ def trigger_export():
             {
                 "task_key": "export_to_neon_task",
                 "notebook_task": {
-                    "notebook_path": "/Users/pavan9b@gmail.com/Movie-Recommendation-System/databricks_notebooks/02_export_to_neon",
+                    "notebook_path": "/Users/pavan9b@gmail.com/AI-Recommendation-System/databricks_notebooks/02_export_to_neon",
                     "source": "WORKSPACE",
                 },
             }

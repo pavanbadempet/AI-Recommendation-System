@@ -108,17 +108,33 @@ else:
     if "embedding" in df_spark.columns:
         df_spark = df_spark.withColumn("embedding", to_json(col("embedding")))
 
+    # Ensure ID is cast to long/bigint for PostgreSQL schema compatibility
+    if "id" in df_spark.columns:
+        df_spark = df_spark.withColumn("id", col("id").cast("long"))
+
+    # Populate release_year if release_date is present
+    from pyspark.sql.functions import to_date, year
+
+    if "release_date" in df_spark.columns:
+        df_spark = df_spark.withColumn("release_date", to_date(col("release_date")))
+        if "release_year" not in df_spark.columns:
+            df_spark = df_spark.withColumn("release_year", year(col("release_date")))
+
     # Select serving columns required for recommendations & vector search
     serving_cols = [
         c
         for c in [
             "id",
             "title",
+            "overview",
             "genres",
+            "release_date",
+            "release_year",
             "vote_average",
             "vote_count",
-            "release_date",
-            "overview",
+            "popularity",
+            "poster_path",
+            "trailer_key",
             "tags",
             "embedding",
         ]
@@ -199,22 +215,44 @@ else:
         db_port = str(parsed.port or 5432)
         db_name = parsed.path.lstrip("/") or "neondb"
 
+        # ---------------------------------------------------------------------
+        # CONSTRUCT ROBUST JDBC URL WITH SSL & PGVECTOR COERCION
+        # ---------------------------------------------------------------------
+        query_params = dict(urllib.parse.parse_qsl(parsed.query))
+        query_params.setdefault("sslmode", "require")
+        query_params.setdefault("stringtype", "unspecified")
+        jdbc_query = urllib.parse.urlencode(query_params)
+        jdbc_url = f"jdbc:postgresql://{db_host}:{db_port}/{db_name}?{jdbc_query}"
+
         print(f"Streaming Shard {shard_idx + 1} DataFrame directly to Neon via Databricks Native PostgreSQL Engine...")
         try:
             try:
-                df_shard.write.format("postgresql").option("host", db_host).option("port", db_port).option(
-                    "database", db_name
-                ).option("user", db_user).option("password", db_pass).option("dbtable", "movies").mode(
-                    "overwrite"
-                ).save()
+                df_shard.write.format("postgresql") \
+                    .option("host", db_host) \
+                    .option("port", db_port) \
+                    .option("database", db_name) \
+                    .option("user", db_user) \
+                    .option("password", db_pass) \
+                    .option("ssl", "true") \
+                    .option("sslmode", "require") \
+                    .option("dbtable", "movies") \
+                    .mode("overwrite") \
+                    .save()
                 print(f"Shard {shard_idx + 1} - Databricks PostgreSQL Sync Successful!")
             except Exception as pg_err:
                 print(f"format('postgresql') Notice ({pg_err}). Trying format('jdbc')...")
-                df_shard.write.format("jdbc").option("url", jdbc_url).option("dbtable", "movies").option(
-                    "driver", "org.postgresql.Driver"
-                ).option("user", db_user).option("password", db_pass).option("batchsize", "5000").mode(
-                    "overwrite"
-                ).save()
+                df_shard.write.format("jdbc") \
+                    .option("url", jdbc_url) \
+                    .option("dbtable", "movies") \
+                    .option("driver", "org.postgresql.Driver") \
+                    .option("user", db_user) \
+                    .option("password", db_pass) \
+                    .option("batchsize", "5000") \
+                    .option("reWriteBatchedInserts", "true") \
+                    .option("sslmode", "require") \
+                    .option("stringtype", "unspecified") \
+                    .mode("overwrite") \
+                    .save()
                 print(f"Shard {shard_idx + 1} - Spark JDBC Sync Successful!")
         except Exception as export_err:
             print(f"Spark Export Error on Shard {shard_idx + 1}: {export_err}")
@@ -224,34 +262,35 @@ else:
         print(f"Building PostgreSQL performance indexes on Shard {shard_idx + 1} via JVM JDBC Connection...")
         try:
             driver_manager = spark._sc._gateway.jvm.java.sql.DriverManager
-            jdbc_conn = driver_manager.getConnection(jdbc_url)
+            jdbc_conn = driver_manager.getConnection(jdbc_url, db_user, db_pass)
             stmt = jdbc_conn.createStatement()
-
-            # 1. Primary Key Clustered B-Tree Index
             try:
-                stmt.execute("ALTER TABLE movies ADD PRIMARY KEY (id)")
-            except Exception:
-                stmt.execute("CREATE INDEX IF NOT EXISTS idx_movies_id ON movies (id)")
+                # 1. Primary Key Clustered B-Tree Index
+                try:
+                    stmt.execute("ALTER TABLE movies ADD PRIMARY KEY (id)")
+                except Exception:
+                    stmt.execute("CREATE INDEX IF NOT EXISTS idx_movies_id ON movies (id)")
 
-            # 2. High-Throughput Covering Index for Index-Only Metadata Scans
-            stmt.execute(
-                "CREATE INDEX IF NOT EXISTS idx_movies_serving_covering ON movies (id) INCLUDE (title, genres, vote_average, vote_count, release_date)"
-            )
-            stmt.execute("CREATE INDEX IF NOT EXISTS idx_movies_release_date ON movies (release_date DESC)")
-
-            # 3. Deferred HNSW Cosine Similarity Vector Index (100% Uncompressed Full Float32 Precision)
-            try:
-                stmt.execute("CREATE EXTENSION IF NOT EXISTS vector")
-                stmt.execute("ALTER TABLE movies ALTER COLUMN embedding TYPE vector(768) USING embedding::vector(768)")
+                # 2. High-Throughput Covering Index for Index-Only Metadata Scans
                 stmt.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_movies_embedding_hnsw ON movies USING hnsw (embedding vector_cosine_ops)"
+                    "CREATE INDEX IF NOT EXISTS idx_movies_serving_covering ON movies (id) INCLUDE (title, genres, vote_average, vote_count, release_date)"
                 )
-                print(f"Shard {shard_idx + 1} HNSW 100% Full Precision Float32 Vector Index created successfully!")
-            except Exception as v_err:
-                print(f"Shard {shard_idx + 1} pgvector Notice: {v_err}")
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_movies_release_date ON movies (release_date DESC)")
+                stmt.execute("CREATE INDEX IF NOT EXISTS idx_movies_vote ON movies (vote_average DESC, vote_count DESC)")
 
-            stmt.close()
-            jdbc_conn.close()
+                # 3. Deferred HNSW Cosine Similarity Vector Index (100% Uncompressed Full Float32 Precision)
+                try:
+                    stmt.execute("CREATE EXTENSION IF NOT EXISTS vector")
+                    stmt.execute("ALTER TABLE movies ALTER COLUMN embedding TYPE vector(768) USING embedding::vector(768)")
+                    stmt.execute(
+                        "CREATE INDEX IF NOT EXISTS idx_movies_embedding_hnsw ON movies USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)"
+                    )
+                    print(f"Shard {shard_idx + 1} HNSW 100% Full Precision Float32 Vector Index created successfully!")
+                except Exception as v_err:
+                    print(f"Shard {shard_idx + 1} pgvector Notice: {v_err}")
+            finally:
+                stmt.close()
+                jdbc_conn.close()
         except Exception as idx_err:
             print(f"Shard {shard_idx + 1} Index Notice: {idx_err}")
 

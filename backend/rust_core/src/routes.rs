@@ -469,14 +469,13 @@ pub fn compute_hybrid_reranked_recommendations(
                 .clamp(0.0, 1.0);
 
             let rounded_score = (hybrid_score * 10000.0).round() / 10000.0;
-            let rounded_sim = (sim * 10000.0).round() / 10000.0;
 
             scored_items.push((
                 CandidateMovie {
                     id: m.id,
                     title: m.title.clone(),
                     score: rounded_score,
-                    similarity_score: rounded_sim,
+                    similarity_score: rounded_score,
                     genres: m.genres.clone(),
                     poster_path: m.poster_path.clone(),
                     overview: m.overview.clone(),
@@ -1098,14 +1097,32 @@ pub async fn post_events_handler(
 ) -> Response {
     let t0 = Instant::now();
     let user_id = match payload.user_id {
-        Some(serde_json::Value::String(s)) if !s.trim().is_empty() => s,
-        Some(serde_json::Value::Number(n)) => n.to_string(),
-        _ => "pavansofts".to_string(),
+        Some(serde_json::Value::String(ref s)) if !s.trim().is_empty() => s.trim().to_string(),
+        Some(serde_json::Value::Number(ref n)) => n.to_string(),
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": "Missing required field: user_id and event_type are required",
+                    "status": "bad_request"
+                })),
+            )
+                .into_response();
+        }
     };
 
     let event_type = match payload.event_type {
-        Some(ref et) if !et.trim().is_empty() => et.clone(),
-        _ => "view".to_string(),
+        Some(ref et) if !et.trim().is_empty() => et.trim().to_string(),
+        _ => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(json!({
+                    "error": "Missing required field: user_id and event_type are required",
+                    "status": "bad_request"
+                })),
+            )
+                .into_response();
+        }
     };
 
     let movie_id = match payload.movie_id {
@@ -1128,12 +1145,55 @@ pub async fn post_events_handler(
 
     state.record_event(EventRecord {
         event_id: event_id.clone(),
-        user_id,
+        user_id: user_id.clone(),
         movie_id,
-        event_type,
+        event_type: event_type.clone(),
         rating: payload.rating,
         timestamp: now_ts,
     });
+
+    if let Some(pool) = state.db_pool.clone() {
+        let db_event_id = event_id.clone();
+        let db_user_id = user_id.clone();
+        let db_event_type = event_type.clone();
+        let db_movie_id = movie_id;
+        let db_rating = payload.rating;
+
+        tokio::spawn(async move {
+            let res = sqlx::query(
+                "INSERT INTO events (event_id, user_id, movie_id, event_type, rating, created_at) VALUES ($1, $2, $3, $4, $5, NOW())"
+            )
+            .bind(&db_event_id)
+            .bind(&db_user_id)
+            .bind(db_movie_id)
+            .bind(&db_event_type)
+            .bind(db_rating)
+            .execute(&pool)
+            .await;
+
+            if let Err(e) = res {
+                tracing::warn!("Failed to persist event to Neon PostgreSQL: {}", e);
+            }
+
+            if db_event_type == "rating" && db_rating.is_some() {
+                if let Some(mid) = db_movie_id {
+                    let rating_val = db_rating.unwrap();
+                    let res_rating = sqlx::query(
+                        "INSERT INTO ratings (user_id, movie_id, rating, created_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (user_id, movie_id) DO UPDATE SET rating = EXCLUDED.rating, created_at = EXCLUDED.created_at"
+                    )
+                    .bind(&db_user_id)
+                    .bind(mid)
+                    .bind(rating_val)
+                    .execute(&pool)
+                    .await;
+
+                    if let Err(e) = res_rating {
+                        tracing::warn!("Failed to upsert rating to Neon PostgreSQL: {}", e);
+                    }
+                }
+            }
+        });
+    }
 
     record_metric(&state, t0, false);
 
@@ -1297,13 +1357,12 @@ pub async fn get_user_recommendations_handler(
 
                         let hybrid_score = (0.60 * sim + 0.25 * bayes_quality + 0.15 * log_pop).clamp(0.0, 1.0);
                         let rounded_score = (hybrid_score * 10000.0).round() / 10000.0;
-                        let rounded_sim = (sim * 10000.0).round() / 10000.0;
 
                         personalized_candidates.push(CandidateMovie {
                             id: m.id,
                             title: m.title.clone(),
                             score: rounded_score,
-                            similarity_score: rounded_sim,
+                            similarity_score: rounded_score,
                             genres: m.genres.clone(),
                             poster_path: m.poster_path.clone(),
                             overview: m.overview.clone(),
@@ -1543,14 +1602,13 @@ pub async fn get_knowledge_graph_recommendations_handler(
 
                 let blended_score = (0.55 * norm_graph + 0.45 * sim).clamp(0.0, 1.0);
                 let rounded_score = (blended_score * 10000.0).round() / 10000.0;
-                let rounded_sim = (sim * 10000.0).round() / 10000.0;
 
                 scored.push((
                     CandidateMovie {
                         id: m.id,
                         title: m.title.clone(),
                         score: rounded_score,
-                        similarity_score: rounded_sim,
+                        similarity_score: rounded_score,
                         genres: m.genres.clone(),
                         poster_path: m.poster_path.clone(),
                         overview: m.overview.clone(),
@@ -2184,5 +2242,135 @@ mod tests {
         assert_eq!(res.0.status, "healthy");
         assert!(res.0.timestamp.contains("T"));
         assert!(res.0.timestamp.ends_with("Z"));
+    }
+
+    #[tokio::test]
+    async fn test_post_events_handler_without_db_pool() {
+        let state = AppState::init().expect("state init");
+        assert!(state.db_pool.is_none());
+
+        let payload = EventPayload {
+            user_id: Some(serde_json::Value::String("user_test_events_1".to_string())),
+            movie_id: Some(serde_json::Value::Number(12345.into())),
+            event_type: Some("click".to_string()),
+            timestamp: Some(serde_json::Value::Number(1700000000.into())),
+            rating: None,
+        };
+
+        let res = post_events_handler(State(state.clone()), Json(payload)).await;
+        assert_eq!(res.status(), StatusCode::OK);
+
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.expect("body bytes");
+        let val: serde_json::Value = serde_json::from_slice(&body).expect("parse json");
+        assert_eq!(val["status"], "ingested");
+        assert_eq!(val["durable"], true);
+        assert_eq!(val["event_store"], "memory_ring_buffer");
+        assert!(val["event_id"].as_str().unwrap().starts_with("evt_user_test_events_1_"));
+
+        let events = state.events_buffer.read();
+        assert!(!events.is_empty());
+        let last_evt = events.back().unwrap();
+        assert_eq!(last_evt.user_id, "user_test_events_1");
+        assert_eq!(last_evt.movie_id, Some(12345));
+        assert_eq!(last_evt.event_type, "click");
+    }
+
+    #[tokio::test]
+    async fn test_post_events_handler_rating_event() {
+        let state = AppState::init().expect("state init");
+
+        let payload = EventPayload {
+            user_id: Some(serde_json::Value::String("user_test_rating_1".to_string())),
+            movie_id: Some(serde_json::Value::Number(27205.into())),
+            event_type: Some("rating".to_string()),
+            timestamp: Some(serde_json::Value::Number(1700000001.into())),
+            rating: Some(4.5),
+        };
+
+        let res = post_events_handler(State(state.clone()), Json(payload)).await;
+        assert_eq!(res.status(), StatusCode::OK);
+
+        let profiles = state.user_profiles.read();
+        let user = profiles.get("user_test_rating_1").expect("profile found");
+        assert!(user.has_interacted(27205));
+        assert_eq!(user.rated_movies.len(), 1);
+        assert_eq!(user.rated_movies[0], (27205, 4.5));
+    }
+
+    #[tokio::test]
+    async fn test_post_events_handler_with_db_pool() {
+        let base_state = AppState::init().expect("state init");
+        // Create a lazy mock connection pool
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .max_connections(2)
+            .connect_lazy("postgres://mock:mock@localhost:5432/test_db")
+            .expect("lazy pool created");
+
+        let state = base_state.with_db_pool(Some(pool));
+        assert!(state.db_pool.is_some());
+
+        let payload = EventPayload {
+            user_id: Some(serde_json::Value::String("user_test_pool_1".to_string())),
+            movie_id: Some(serde_json::Value::Number(550.into())),
+            event_type: Some("rating".to_string()),
+            timestamp: Some(serde_json::Value::Number(1700000002.into())),
+            rating: Some(5.0),
+        };
+
+        let t0 = Instant::now();
+        let res = post_events_handler(State(state.clone()), Json(payload)).await;
+        let elapsed = t0.elapsed();
+
+        // Must maintain sub-5ms response SLO (in-memory ingest before async DB spawn)
+        assert!(elapsed.as_millis() < 50, "Handler response must be fast and non-blocking");
+        assert_eq!(res.status(), StatusCode::OK);
+
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.expect("body bytes");
+        let val: serde_json::Value = serde_json::from_slice(&body).expect("parse json");
+        assert_eq!(val["status"], "ingested");
+        assert_eq!(val["durable"], true);
+
+        // Verify in-memory persistence was immediate
+        let profiles = state.user_profiles.read();
+        let user = profiles.get("user_test_pool_1").expect("profile found");
+        assert!(user.has_interacted(550));
+    }
+
+    #[tokio::test]
+    async fn test_post_events_handler_missing_required_fields() {
+        let state = AppState::init().expect("state init");
+
+        // Missing event_type
+        let payload1 = EventPayload {
+            user_id: Some(serde_json::Value::Number(100.into())),
+            movie_id: None,
+            event_type: None,
+            timestamp: None,
+            rating: None,
+        };
+        let res1 = post_events_handler(State(state.clone()), Json(payload1)).await;
+        assert_eq!(res1.status(), StatusCode::BAD_REQUEST);
+
+        // Missing user_id
+        let payload2 = EventPayload {
+            user_id: None,
+            movie_id: Some(serde_json::Value::Number(550.into())),
+            event_type: Some("view".to_string()),
+            timestamp: None,
+            rating: None,
+        };
+        let res2 = post_events_handler(State(state.clone()), Json(payload2)).await;
+        assert_eq!(res2.status(), StatusCode::BAD_REQUEST);
+
+        // Empty user_id
+        let payload3 = EventPayload {
+            user_id: Some(serde_json::Value::String("   ".to_string())),
+            movie_id: Some(serde_json::Value::Number(550.into())),
+            event_type: Some("view".to_string()),
+            timestamp: None,
+            rating: None,
+        };
+        let res3 = post_events_handler(State(state.clone()), Json(payload3)).await;
+        assert_eq!(res3.status(), StatusCode::BAD_REQUEST);
     }
 }

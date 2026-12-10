@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document describes the technical design for migrating the Movie Recommendation System's
+This document describes the technical design for migrating the AI Recommendation System's
 vector index engine from FAISS to TurboVec (`turbovec.TurboQuantIndex`). The migration
 replaces every FAISS import and every index artifact reference with TurboVec equivalents
 across all pipeline, serving, training, and validation layers. The key design goals are:

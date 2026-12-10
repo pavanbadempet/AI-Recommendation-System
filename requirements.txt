@@ -1,4 +1,4 @@
-# Movie Recommendation System - Dependencies
+# AI Recommendation System - Dependencies
 # Pinned to exact versions for reproducible builds.
 # To upgrade: pip install --upgrade <package> && pip freeze | grep <package>
 

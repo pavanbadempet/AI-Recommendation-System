@@ -1,1 +1,1 @@
-# ETL Pipeline for Movie Recommendation System
+# ETL Pipeline for AI Recommendation System

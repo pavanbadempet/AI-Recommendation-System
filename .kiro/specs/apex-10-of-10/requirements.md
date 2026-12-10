@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The APEX Movie Recommendation System currently scores approximately 9.1/10 across all evaluation dimensions. Five concrete gaps prevent it from reaching a genuine 10/10:
+The APEX AI Recommendation System currently scores approximately 9.1/10 across all evaluation dimensions. Five concrete gaps prevent it from reaching a genuine 10/10:
 
 1. **DevOps gap** — No Kubernetes/Helm deployment artifacts exist; the system stops at Docker Compose and has no production-grade orchestration layer.
 2. **Code quality gap** — The `backend/` package has ~80 flat-level files alongside existing sub-packages (`models/`, `pipeline/`, `serving/`, `privacy/`) that are empty shells, creating a navigation and maintenance burden.

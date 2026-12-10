@@ -1,4 +1,4 @@
-# Movie Recommendation System - Git Ignore
+# AI Recommendation System - Git Ignore
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

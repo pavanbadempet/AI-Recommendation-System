@@ -1,6 +1,6 @@
 # Airflow Integration Enhancements
 
-This document describes the enhancements made to the Airflow integration in the Movie Recommendation System to ensure proper interaction with Kafka and Spark services.
+This document describes the enhancements made to the Airflow integration in the AI Recommendation System to ensure proper interaction with Kafka and Spark services.
 
 ## Summary of Changes
 

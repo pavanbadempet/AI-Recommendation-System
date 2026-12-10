@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The APEX Movie Recommendation System currently scores 9.5/10 on architecture and design. This feature closes the remaining gap by addressing five structural deficiencies: missing Architecture Decision Records (ADRs) that justify the 6-model ensemble and its blend weights; the absence of a visual architecture diagram in the README; no empirical ablation evidence for the ensemble composition; a monolithic `recommender.py` (2,528 lines) that conflates retrieval, ranking, reranking, and artifact validation into a single class; and a `main.py` (1,328 lines) that exceeds the 800-line maintainability threshold.
+The APEX AI Recommendation System currently scores 9.5/10 on architecture and design. This feature closes the remaining gap by addressing five structural deficiencies: missing Architecture Decision Records (ADRs) that justify the 6-model ensemble and its blend weights; the absence of a visual architecture diagram in the README; no empirical ablation evidence for the ensemble composition; a monolithic `recommender.py` (2,528 lines) that conflates retrieval, ranking, reranking, and artifact validation into a single class; and a `main.py` (1,328 lines) that exceeds the 800-line maintainability threshold.
 
 The deliverables are: `docs/ARCHITECTURE_DECISIONS.md`, a Mermaid diagram in `README.md`, `scripts/ablation_study.py` with output to `reports/ablation_report.json`, four new backend modules (`retrieval_pipeline.py`, `ranking_pipeline.py`, `reranking_pipeline.py`, `artifact_validator.py`), a refactored `recommender.py` reduced to under 600 lines acting as a thin orchestrator, and a `main.py` reduced to under 800 lines.
 

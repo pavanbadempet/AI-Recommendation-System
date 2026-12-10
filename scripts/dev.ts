@@ -7,7 +7,7 @@
 let isShuttingDown = false;
 
 console.log("=================================================");
-console.log(" 🎬 Movie Recommendation System — Dev Orchestrator");
+console.log(" 🎬 AI Recommendation System — Dev Orchestrator");
 console.log("=================================================");
 console.log("🦀 Spawning Rust Backend (apex_server)...");
 

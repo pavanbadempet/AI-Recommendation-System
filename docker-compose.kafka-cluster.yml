@@ -1,4 +1,4 @@
-# Docker Compose for Movie Recommendation System with Kafka Cluster
+# Docker Compose for AI Recommendation System with Kafka Cluster
 # Run: docker-compose -f docker-compose.kafka-cluster.yml up -d
 
 version: "3.8"

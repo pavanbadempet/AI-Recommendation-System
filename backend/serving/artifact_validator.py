@@ -1,5 +1,5 @@
 """
-Artifact integrity validation for the APEX Movie Recommendation System.
+Artifact integrity validation for the APEX AI Recommendation System.
 
 This module provides SHA-256 checksum verification, row-alignment validation,
 and manifest-based batch validation for serving artifacts (FAISS index, ONNX

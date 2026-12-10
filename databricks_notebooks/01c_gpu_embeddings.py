@@ -101,7 +101,7 @@ try:
     import mlflow
     import torch
 
-    mlflow.set_experiment("/Users/pavan9b@gmail.com/Movie-Recommendation-System-Experiment")
+    mlflow.set_experiment("/Users/pavan9b@gmail.com/AI-Recommendation-System-Experiment")
     with mlflow.start_run(run_name="GPU_Embedding_Generation"):
         mlflow.log_metric("total_records_embedded", df.count())
         mlflow.log_param("embedding_model", EMBEDDING_MODEL_NAME)

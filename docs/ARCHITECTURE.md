@@ -1,6 +1,6 @@
 # Architecture
 
-This document is the definitive technical reference for the APEX Movie Recommendation System.
+This document is the definitive technical reference for the APEX AI Recommendation System.
 It describes the actual running system — not a prototype or aspirational design.
 
 ---

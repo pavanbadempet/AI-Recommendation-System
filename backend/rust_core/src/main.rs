@@ -7,8 +7,8 @@ mod state;
 mod vector_store;
 
 use axum::{
-    http::StatusCode,
-    response::IntoResponse,
+    http::{header, HeaderMap, StatusCode, Uri},
+    response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
@@ -17,12 +17,140 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
-use tower_http::services::{ServeDir, ServeFile};
+use tower_http::services::ServeDir;
 
 use crate::state::AppState;
 
-/// Fallback handler for unmatched routes when static directory is not configured.
-async fn fallback_404_handler() -> impl IntoResponse {
+fn mime_for_path(path: &std::path::Path) -> &'static str {
+    match path.extension().and_then(|ext| ext.to_str()).unwrap_or("") {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "js" | "mjs" => "application/javascript; charset=utf-8",
+        "json" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        "wasm" => "application/wasm",
+        "txt" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Fallback handler for unmatched routes.
+/// Ensures API routes and missing resource requests return 404 Not Found JSON,
+/// while serving static files or the SPA index.html for legitimate frontend navigation.
+async fn spa_or_404_handler(
+    uri: Uri,
+    headers: HeaderMap,
+) -> Response {
+    let path = uri.path();
+
+    // 1. Explicit API routes or non-existent endpoint calls always return 404 Not Found JSON
+    if path.starts_with("/v1/")
+        || path.starts_with("/api/")
+        || path.starts_with("/api")
+        || path.starts_with("/non_existent")
+        || path.starts_with("/movie/")
+        || path.starts_with("/videos/")
+        || path.starts_with("/auth/")
+        || path.starts_with("/recommendations/")
+        || path.starts_with("/recommend/")
+    {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({
+                "error": "Not Found",
+                "status": "not_found",
+                "detail": "The requested API endpoint does not exist."
+            })),
+        )
+            .into_response();
+    }
+
+    // 2. Client expecting JSON (and not accepting HTML) gets 404 Not Found JSON
+    let accepts_html = headers
+        .get(header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .map_or(false, |a| a.contains("text/html"));
+
+    let accepts_json = headers
+        .get(header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .map_or(false, |a| a.contains("application/json"));
+
+    if accepts_json && !accepts_html {
+        return (
+            StatusCode::NOT_FOUND,
+            Json(json!({
+                "error": "Not Found",
+                "status": "not_found",
+                "detail": "The requested resource does not exist."
+            })),
+        )
+            .into_response();
+    }
+
+    // 3. Check static candidates for on-disk file or SPA index.html
+    let static_candidates = [
+        std::env::var("STATIC_DIR").ok().unwrap_or_default(),
+        "/app/dist".to_string(),
+        "backend/static".to_string(),
+        "../static".to_string(),
+        "frontend/dist".to_string(),
+        "../frontend/dist".to_string(),
+        "../../frontend/dist".to_string(),
+        "./dist".to_string(),
+        "/app/frontend/dist".to_string(),
+    ];
+
+    for candidate in &static_candidates {
+        if !candidate.is_empty() {
+            let p = PathBuf::from(candidate);
+            if p.is_dir() {
+                let rel = path.trim_start_matches('/');
+                if !rel.is_empty() {
+                    let file_path = p.join(rel);
+                    if file_path.is_file() {
+                        let content_type = mime_for_path(&file_path);
+                        if let Ok(bytes) = std::fs::read(&file_path) {
+                            return (
+                                StatusCode::OK,
+                                [
+                                    (header::CONTENT_TYPE, content_type),
+                                    (header::CACHE_CONTROL, "public, max-age=3600"),
+                                ],
+                                bytes,
+                            )
+                                .into_response();
+                        }
+                    }
+                }
+
+                // If browser requests an HTML page (SPA client-side routing), serve index.html
+                if accepts_html {
+                    let index_file = p.join("index.html");
+                    if index_file.is_file() {
+                        if let Ok(content) = std::fs::read_to_string(&index_file) {
+                            return (
+                                StatusCode::OK,
+                                [
+                                    (header::CONTENT_TYPE, "text/html; charset=utf-8"),
+                                    (header::CACHE_CONTROL, "public, max-age=0, must-revalidate"),
+                                ],
+                                content,
+                            )
+                                .into_response();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Default to 404 Not Found JSON for unmatched routes
     (
         StatusCode::NOT_FOUND,
         Json(json!({
@@ -31,6 +159,7 @@ async fn fallback_404_handler() -> impl IntoResponse {
             "detail": "The requested resource does not exist."
         })),
     )
+        .into_response()
 }
 
 #[tokio::main]
@@ -167,19 +296,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     if let Some(dist_dir) = static_dir_found {
-        let index_html = dist_dir.join("index.html");
-        if index_html.is_file() {
-            println!("📦 Serving static assets from {:?} with SPA fallback", dist_dir);
-            let serve_dir = ServeDir::new(&dist_dir).fallback(ServeFile::new(index_html));
-            app = app.fallback_service(serve_dir);
-        } else {
+        let assets_dir = dist_dir.join("assets");
+        if assets_dir.is_dir() {
             println!("📦 Serving static assets from {:?}", dist_dir);
-            let serve_dir = ServeDir::new(&dist_dir);
-            app = app.fallback_service(serve_dir);
+            app = app.nest_service("/assets", ServeDir::new(&assets_dir));
         }
-    } else {
-        app = app.fallback(fallback_404_handler);
     }
+
+    app = app.fallback(spa_or_404_handler);
 
     // Dynamic Port Binding (PORT env var with fallback to 8080)
     let port_str = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());

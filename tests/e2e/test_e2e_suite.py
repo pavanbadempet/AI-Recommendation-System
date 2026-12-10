@@ -1,4 +1,4 @@
-"""Comprehensive, Opaque-Box E2E Test Suite for APEX Movie Recommendation System.
+"""Comprehensive, Opaque-Box E2E Test Suite for APEX AI Recommendation System.
 
 Implements the 4-Tier Test Architecture:
 - Tier 1: Core Feature Isolation (>=5 tests per feature: /health, /v1/recommendations/id/{id},

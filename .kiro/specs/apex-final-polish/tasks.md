@@ -2,7 +2,7 @@
 
 ## Overview
 
-Close the four remaining gaps to bring the APEX Movie Recommendation System to a 10/10 production-readiness rating. All frontend pages, hooks, and component updates are already implemented. The four tracks are independent and can be executed in parallel.
+Close the four remaining gaps to bring the APEX AI Recommendation System to a 10/10 production-readiness rating. All frontend pages, hooks, and component updates are already implemented. The four tracks are independent and can be executed in parallel.
 
 - **Track 1** — Feature Completeness: offline eval pipeline, offline metrics endpoint, missing PBT CI registration, mutation testing workflow
 - **Track 2** — Repo Hygiene: untrack committed artifacts, update `.gitignore`

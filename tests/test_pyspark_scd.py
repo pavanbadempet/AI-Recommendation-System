@@ -201,3 +201,113 @@ def test_upsert_movie_scd_dimension_with_parquet_fallback(spark_session, tmp_pat
         if "HADOOP_HOME" in str(exc) or "winutils" in str(exc):
             pytest.skip(f"Skipping local Parquet write test on Windows without Hadoop winutils: {exc}")
         raise exc
+
+
+def test_export_to_neon_jdbc_url_construction():
+    import urllib.parse
+
+    raw_urls = [
+        "postgresql://neondb_owner:npg_secret123@ep-cool-fog-123456.us-east-2.aws.neon.tech/neondb?sslmode=require",
+        "postgres://neondb_owner:npg_secret456@ep-warm-sun-789012.us-east-1.aws.neon.tech:5432/apex_db",
+    ]
+
+    for db_url in raw_urls:
+        if db_url.startswith("postgres://"):
+            db_url = db_url.replace("postgres://", "postgresql://", 1)
+
+        parsed = urllib.parse.urlparse(db_url)
+        db_user = urllib.parse.unquote(parsed.username or "")
+        db_pass = urllib.parse.unquote(parsed.password or "")
+        db_host = parsed.hostname or ""
+        db_port = str(parsed.port or 5432)
+        db_name = parsed.path.lstrip("/") or "neondb"
+
+        query_params = dict(urllib.parse.parse_qsl(parsed.query))
+        query_params.setdefault("sslmode", "require")
+        query_params.setdefault("stringtype", "unspecified")
+        jdbc_query = urllib.parse.urlencode(query_params)
+        jdbc_url = f"jdbc:postgresql://{db_host}:{db_port}/{db_name}?{jdbc_query}"
+
+        assert jdbc_url.startswith(f"jdbc:postgresql://{db_host}:{db_port}/{db_name}?")
+        assert "sslmode=require" in jdbc_url
+        assert "stringtype=unspecified" in jdbc_url
+        assert db_user.startswith("neondb_owner")
+        assert len(db_pass) > 0
+
+
+def test_streaming_events_schema_alignment(spark_session):
+    from pyspark.sql import functions as F
+
+    raw_events = [
+        {
+            "event_id": "evt_001",
+            "user_id": "usr_101",
+            "movie_id": 550,
+            "event_type": "rating",
+            "interaction_type": None,
+            "rating": 4.5,
+            "timestamp": "2026-11-24T10:00:00Z",
+            "created_at": None,
+        },
+        {
+            "event_id": None,
+            "user_id": "usr_102",
+            "movie_id": 680,
+            "event_type": None,
+            "interaction_type": "watchlist_add",
+            "rating": None,
+            "timestamp": "2026-11-24T10:05:00Z",
+            "created_at": None,
+        },
+    ]
+    df = _movie_snapshot(spark_session, raw_events)
+
+    # Apply normalization logic identical to 01b_streaming_events.py
+    df_aligned = df
+    if "event_id" in df_aligned.columns:
+        df_aligned = df_aligned.withColumn("event_id", F.coalesce(F.col("event_id"), F.expr("uuid()")))
+    if "event_type" in df_aligned.columns and "interaction_type" in df_aligned.columns:
+        df_aligned = df_aligned.withColumn("event_type", F.coalesce(F.col("event_type"), F.col("interaction_type")))
+    if "rating" in df_aligned.columns:
+        df_aligned = df_aligned.withColumn("rating", F.col("rating").cast("double"))
+    if "movie_id" in df_aligned.columns:
+        df_aligned = df_aligned.withColumn("movie_id", F.col("movie_id").cast("long"))
+    if "created_at" in df_aligned.columns and "timestamp" in df_aligned.columns:
+        df_aligned = df_aligned.withColumn("created_at", F.coalesce(F.col("created_at"), F.col("timestamp")))
+
+    serving_events = df_aligned.select("event_id", "user_id", "movie_id", "event_type", "rating", "created_at")
+    rows = serving_events.collect()
+
+    assert len(rows) == 2
+    assert rows[0].event_id == "evt_001"
+    assert rows[0].event_type == "rating"
+    assert rows[0].rating == 4.5
+    assert rows[0].movie_id == 550
+
+    # Fallback to UUID and interaction_type
+    assert rows[1].event_id is not None
+    assert len(rows[1].event_id) > 10
+    assert rows[1].event_type == "watchlist_add"
+    assert rows[1].rating is None
+    assert rows[1].movie_id == 680
+
+
+def test_movie_serving_schema_alignment(spark_session):
+    from pyspark.sql.functions import col, to_date, year
+
+    raw_movies = [
+        {"id": "550", "title": "Fight Club", "release_date": "1999-10-15"},
+        {"id": "680", "title": "Pulp Fiction", "release_date": "1994-09-10"},
+    ]
+    df = _movie_snapshot(spark_session, raw_movies)
+
+    # Cast ID and generate release_year as in 02_export_to_neon.py
+    df = df.withColumn("id", col("id").cast("long"))
+    df = df.withColumn("release_date", to_date(col("release_date")))
+    df = df.withColumn("release_year", year(col("release_date")))
+
+    rows = df.select("id", "title", "release_year").collect()
+    assert rows[0].id == 550
+    assert rows[0].release_year == 1999
+    assert rows[1].id == 680
+    assert rows[1].release_year == 1994

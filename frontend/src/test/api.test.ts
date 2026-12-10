@@ -397,3 +397,122 @@ describe("fetchTmdbTrailer", () => {
     expect(key).toBe("SA9ohTuGl4Q");
   });
 });
+
+// ─── clearApiCache ───────────────────────────────────────────────────────────
+
+describe("clearApiCache", () => {
+  beforeEach(async () => {
+    vi.stubGlobal("window", {
+      ...globalThis.window,
+      localStorage: { getItem: () => null },
+    });
+    const { clearApiCache } = await import("../api");
+    clearApiCache();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("clears all cache entries when invoked with no arguments", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue(makeResponse({ status: "ok" }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const { apiGet, clearApiCache } = await import("../api");
+
+    // Populate cache with two distinct keys
+    await apiGet("/test/route1");
+    await apiGet("/test/route2");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // Call again to verify cached responses don't hit fetch
+    await apiGet("/test/route1");
+    await apiGet("/test/route2");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // Clear all cache entries
+    clearApiCache();
+
+    // Verify both routes hit fetch again
+    await apiGet("/test/route1");
+    await apiGet("/test/route2");
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("clears entries matching a string filter (substring match)", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue(makeResponse({ status: "ok" }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const { apiGet, clearApiCache } = await import("../api");
+
+    await apiGet("/movies/popular");
+    await apiGet("/series/top");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // Filter by substring "movies"
+    clearApiCache("movies");
+
+    // /series/top should still be cached
+    await apiGet("/series/top");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // /movies/popular should have been evicted and re-fetched
+    await apiGet("/movies/popular");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("clears entries matching a RegExp filter without throwing TypeError", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue(makeResponse({ status: "ok" }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const { apiGet, clearApiCache } = await import("../api");
+
+    await apiGet("/recommendations/user/123");
+    await apiGet("/recommendations/item/456");
+    await apiGet("/movies/789");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+
+    // RegExp matching recommendations for user only
+    expect(() => clearApiCache(/recommendations\/user/)).not.toThrow();
+
+    // /movies/789 and /recommendations/item/456 should still be cached
+    await apiGet("/movies/789");
+    await apiGet("/recommendations/item/456");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+
+    // /recommendations/user/123 should be cleared and re-fetched
+    await apiGet("/recommendations/user/123");
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("clears entries matching a predicate function filter", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue(makeResponse({ status: "ok" }));
+    vi.stubGlobal("fetch", mockFetch);
+
+    const { apiGet, clearApiCache } = await import("../api");
+
+    await apiGet("/v1/items/alpha");
+    await apiGet("/v1/items/beta");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // Predicate matching only "beta"
+    clearApiCache((key) => key.endsWith("beta"));
+
+    // alpha still cached
+    await apiGet("/v1/items/alpha");
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+
+    // beta evicted and re-fetched
+    await apiGet("/v1/items/beta");
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+});

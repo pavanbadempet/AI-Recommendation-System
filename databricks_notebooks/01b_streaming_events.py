@@ -20,9 +20,10 @@
 
 # COMMAND ----------
 import os
+import uuid
 
-from pyspark.sql.functions import current_timestamp
-from pyspark.sql.types import StringType, StructField, StructType
+from pyspark.sql.functions import coalesce, col, current_timestamp, expr, lit
+from pyspark.sql.types import DoubleType, LongType, StringType, StructField, StructType
 
 try:
     dbutils.widgets.text("DOPPLER_TOKEN", "", "Doppler Service Token")
@@ -47,15 +48,20 @@ silver_table_name = "apex.default.user_events"
 os.makedirs(raw_events_path, exist_ok=True)
 os.makedirs(checkpoint_path, exist_ok=True)
 
-# Define expected schema from FastAPI / Cloudflare Worker webhook payload
+# Define expected schema from FastAPI / Rust Axum / Cloudflare Worker webhook payload
 # 📥 STREAM INPUT EXAMPLE (JSON):
-# {"user_id": "usr_9921", "movie_id": "101", "interaction_type": "click", "timestamp": "2026-08-10T22:00:00Z"}
+# {"event_id": "evt_123", "user_id": "usr_9921", "movie_id": 101, "event_type": "click", "rating": 4.5, "created_at": "2026-08-10T22:00:00Z"}
 event_schema = StructType(
     [
+        StructField("event_id", StringType(), True),
         StructField("user_id", StringType(), True),
-        StructField("movie_id", StringType(), True),
-        StructField("interaction_type", StringType(), True),
+        StructField("movie_id", LongType(), True),
+        StructField("event_type", StringType(), True),
+        StructField("interaction_type", StringType(), True),  # backward compatibility alias
+        StructField("rating", DoubleType(), True),
+        StructField("query_text", StringType(), True),
         StructField("timestamp", StringType(), True),
+        StructField("created_at", StringType(), True),
         StructField("metadata", StringType(), True),  # JSON string payload
     ]
 )
@@ -101,31 +107,59 @@ def merge_microbatch(microBatchDF, batchId):
             import psycopg2
             from psycopg2.extras import execute_values
 
-            rows = microBatchDF.select("user_id", "movie_id", "interaction_type", "timestamp", "metadata").collect()
+            # Align microBatchDF schema with Neon PostgreSQL 'events' partitioned table
+            df_to_sync = microBatchDF
+
+            if "event_id" not in df_to_sync.columns:
+                df_to_sync = df_to_sync.withColumn("event_id", expr("uuid()"))
+            else:
+                df_to_sync = df_to_sync.withColumn("event_id", coalesce(col("event_id"), expr("uuid()")))
+
+            if "event_type" not in df_to_sync.columns and "interaction_type" in df_to_sync.columns:
+                df_to_sync = df_to_sync.withColumn("event_type", col("interaction_type"))
+            elif "event_type" in df_to_sync.columns and "interaction_type" in df_to_sync.columns:
+                df_to_sync = df_to_sync.withColumn("event_type", coalesce(col("event_type"), col("interaction_type")))
+
+            if "rating" not in df_to_sync.columns:
+                df_to_sync = df_to_sync.withColumn("rating", lit(None).cast("double"))
+            else:
+                df_to_sync = df_to_sync.withColumn("rating", col("rating").cast("double"))
+
+            if "movie_id" in df_to_sync.columns:
+                df_to_sync = df_to_sync.withColumn("movie_id", col("movie_id").cast("long"))
+
+            if "created_at" not in df_to_sync.columns:
+                if "timestamp" in df_to_sync.columns:
+                    df_to_sync = df_to_sync.withColumn("created_at", col("timestamp"))
+                else:
+                    df_to_sync = df_to_sync.withColumn("created_at", current_timestamp())
+
+            rows = df_to_sync.select("event_id", "user_id", "movie_id", "event_type", "rating", "created_at").collect()
             if rows:
                 conn = psycopg2.connect(events_db_url)
                 cur = conn.cursor()
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS user_events (
-                        id SERIAL PRIMARY KEY,
-                        user_id VARCHAR(100),
-                        movie_id VARCHAR(100),
-                        interaction_type VARCHAR(100),
-                        timestamp VARCHAR(100),
-                        metadata TEXT,
-                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    );
-                """)
+                # Target table is partitioned 'events' (user_events in Neon is a VIEW over events)
                 insert_query = """
-                    INSERT INTO user_events (user_id, movie_id, interaction_type, timestamp, metadata)
-                    VALUES %s;
+                    INSERT INTO events (event_id, user_id, movie_id, event_type, rating, created_at)
+                    VALUES %s
+                    ON CONFLICT (event_id, event_type) DO NOTHING;
                 """
-                data_tuples = [(r.user_id, r.movie_id, r.interaction_type, r.timestamp, r.metadata) for r in rows]
+                data_tuples = [
+                    (
+                        str(r.event_id or uuid.uuid4()),
+                        str(r.user_id or "anonymous"),
+                        r.movie_id,
+                        str(r.event_type or "click"),
+                        r.rating,
+                        r.created_at,
+                    )
+                    for r in rows
+                ]
                 execute_values(cur, insert_query, data_tuples)
                 conn.commit()
                 cur.close()
                 conn.close()
-                print(f"Synced {len(data_tuples)} events to Neon Clickstream DB.")
+                print(f"Synced {len(data_tuples)} events to Neon events table.")
         except Exception as e:
             print(f"Warning: Could not sync events to Neon: {e}")
 
@@ -145,7 +179,7 @@ print(f"Streaming job initialized successfully. Auto Loader is watching {raw_eve
 
 # COMMAND ----------
 # MAGIC %sql
-# MAGIC SELECT _ingested_at, user_id, movie_id, interaction_type, timestamp
+# MAGIC SELECT _ingested_at, event_id, user_id, movie_id, event_type, rating, created_at
 # MAGIC FROM apex.default.user_events
 # MAGIC ORDER BY _ingested_at DESC
 # MAGIC LIMIT 10;

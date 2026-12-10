@@ -1,5 +1,5 @@
 """
-FastAPI backend for the APEX Movie Recommendation System.
+FastAPI backend for the APEX AI Recommendation System.
 Provides REST API endpoints for movie search and recommendations.
 """
 
@@ -326,7 +326,7 @@ app = FastAPI(
         "and adaptive 3-tier serving (GPU / ONNX CPU / TurboVec lite).\n\n"
         "**Interactive docs:** `/docs` (Swagger UI) · `/redoc` (ReDoc)\n\n"
         "**Full API reference:** [docs/API_REFERENCE.md]"
-        "(https://github.com/pavanbadempet/Movie-Recommendation-System/blob/main/docs/API_REFERENCE.md)"
+        "(https://github.com/pavanbadempet/AI-Recommendation-System/blob/main/docs/API_REFERENCE.md)"
     ),
     version=APP_VERSION,
     lifespan=lifespan,
@@ -352,7 +352,7 @@ app = FastAPI(
     ],
     contact={
         "name": "APEX Project",
-        "url": "https://github.com/pavanbadempet/Movie-Recommendation-System",
+        "url": "https://github.com/pavanbadempet/AI-Recommendation-System",
     },
     license_info={
         "name": "MIT",
@@ -393,6 +393,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin.strip()]
 if not ALLOWED_ORIGINS:
     ALLOWED_ORIGINS = [
+        "https://ai-recommendation-system.streamlit.app",
         "https://a-movie-recommendation-system.streamlit.app",
         "https://movie-recommendation-system.streamlit.app",
         "http://localhost:8501",

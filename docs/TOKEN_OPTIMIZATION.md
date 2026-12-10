@@ -1,6 +1,6 @@
 # Token Optimization Implementation
 
-This document describes the token optimization techniques implemented in the Movie Recommendation System to reduce LLM API costs and improve efficiency.
+This document describes the token optimization techniques implemented in the AI Recommendation System to reduce LLM API costs and improve efficiency.
 
 ## Implemented Optimizations
 

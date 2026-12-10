@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The APEX Final Polish spec closes the four remaining gaps that prevent the APEX Movie Recommendation System from achieving a 10/10 production-readiness rating. The four gap areas are:
+The APEX Final Polish spec closes the four remaining gaps that prevent the APEX AI Recommendation System from achieving a 10/10 production-readiness rating. The four gap areas are:
 
 1. **Feature Completeness** — The offline evaluation pipeline is missing, three property-based tests are not registered in CI, and the mutation testing workflow does not exist. (The frontend pages, hooks, and RecommendationCard updates from the apex-perfect-score spec are already present in the filesystem and wired into routing.)
 2. **Repo Hygiene** — Secrets, backup files, database files, temporary artifacts, log files, and loose debug scripts are committed to the repository and must be removed from tracking. The `.gitignore` must be updated to prevent re-commitment.
@@ -13,7 +13,7 @@ The APEX Final Polish spec closes the four remaining gaps that prevent the APEX 
 
 ## Glossary
 
-- **APEX**: The APEX Movie Recommendation System — the FastAPI backend and React frontend that form the subject of this spec.
+- **APEX**: The APEX AI Recommendation System — the FastAPI backend and React frontend that form the subject of this spec.
 - **Offline_Evaluation_Pipeline**: The `scripts/run_offline_evaluation.py` script and its associated `GET /v1/evaluation/offline-metrics` API endpoint that compute leave-one-out ranking metrics against the MovieLens dataset.
 - **Offline_Eval_Report**: The JSON file written to `reports/offline_eval_report.json` by the Offline_Evaluation_Pipeline, containing NDCG@10, Recall@50, ILD, and Cold-Start NDCG@10 metrics.
 - **CI**: The GitHub Actions continuous integration pipeline defined in `.github/workflows/ci.yml`.

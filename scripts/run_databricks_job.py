@@ -18,7 +18,7 @@ def submit_notebook_job():
             {
                 "task_key": "export_to_neon_task",
                 "notebook_task": {
-                    "notebook_path": "/Users/pavan9b@gmail.com/Movie-Recommendation-System/databricks_notebooks/02_export_to_neon",
+                    "notebook_path": "/Users/pavan9b@gmail.com/AI-Recommendation-System/databricks_notebooks/02_export_to_neon",
                     "source": "WORKSPACE",
                 },
             }

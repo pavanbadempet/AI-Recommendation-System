@@ -69,7 +69,7 @@ def main():
         content = f.read()
 
     if not content.startswith("---\n"):
-        frontmatter = "---\ntitle: Movie Recommendation System\nemoji: 🎬\ncolorFrom: blue\ncolorTo: indigo\nsdk: docker\npinned: false\n---\n\n"
+        frontmatter = "---\ntitle: AI Recommendation System\nemoji: 🎬\ncolorFrom: blue\ncolorTo: indigo\nsdk: docker\npinned: false\n---\n\n"
         with open("README.md", "w", encoding="utf-8") as f:
             f.write(frontmatter + content.lstrip("- \t\r\n\\ntitle:"))
 

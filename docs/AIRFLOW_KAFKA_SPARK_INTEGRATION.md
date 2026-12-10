@@ -1,6 +1,6 @@
 # Airflow, Kafka, and Spark Integration
 
-This document explains how Airflow, Kafka, and Spark are integrated in the Movie Recommendation System to create a robust data pipeline orchestration platform.
+This document explains how Airflow, Kafka, and Spark are integrated in the AI Recommendation System to create a robust data pipeline orchestration platform.
 
 ## Overview
 

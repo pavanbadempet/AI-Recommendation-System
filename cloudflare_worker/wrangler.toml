@@ -1,0 +1,10 @@
+name = "movie-rec-edge-gateway"
+main = "index.ts"
+compatibility_date = "2024-09-23"
+
+kv_namespaces = [
+  { binding = "RECOMMENDATION_CACHE", id = "movie-rec-cache", preview_id = "movie-rec-cache-preview" }
+]
+
+[vars]
+UPSTREAM_URL = "https://pavanbadempet-movie-rec-api.hf.space"

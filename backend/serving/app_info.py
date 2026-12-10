@@ -1,5 +1,5 @@
 """
-App metadata helpers for the Movie Recommendation System.
+App metadata helpers for the AI Recommendation System.
 
 Provides :func:`app_metadata` and :func:`public_base_url` — lightweight
 utilities that return deploy-lineage information and the externally visible

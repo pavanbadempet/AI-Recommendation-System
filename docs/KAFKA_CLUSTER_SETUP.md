@@ -1,6 +1,6 @@
 # Kafka Cluster Setup for Medallion Architecture
 
-This document explains the Kafka cluster setup for the Movie Recommendation System, designed to support streaming ingestion for the Bronze layer of the Medallion Architecture.
+This document explains the Kafka cluster setup for the AI Recommendation System, designed to support streaming ingestion for the Bronze layer of the Medallion Architecture.
 
 ## Overview
 

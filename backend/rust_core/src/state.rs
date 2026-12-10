@@ -116,6 +116,7 @@ pub struct AppState {
     pub tmdb_api_key: Option<String>,
     pub tmdb_trailer_cache: RwLock<HashMap<i64, Option<String>>>,
     pub http_client: reqwest::Client,
+    pub db_pool: Option<sqlx::PgPool>,
     #[allow(dead_code)]
     pub start_time: Instant,
 }
@@ -199,6 +200,33 @@ impl AppState {
 
         let tmdb_trailer_cache = RwLock::new(HashMap::new());
 
+        let db_pool = match std::env::var("DATABASE_URL") {
+            Ok(url) if !url.trim().is_empty() => {
+                let trimmed_url = url.trim();
+                println!("🔌 Initializing PostgreSQL connection pool to database...");
+                match sqlx::postgres::PgPoolOptions::new()
+                    .max_connections(5)
+                    .connect_lazy(trimmed_url)
+                {
+                    Ok(pool) => {
+                        println!("✅ PostgreSQL lazy connection pool established.");
+                        Some(pool)
+                    }
+                    Err(e) => {
+                        eprintln!(
+                            "⚠️ Failed to initialize PostgreSQL pool from DATABASE_URL: {}. Falling back to in-memory mode.",
+                            e
+                        );
+                        None
+                    }
+                }
+            }
+            _ => {
+                println!("ℹ️ DATABASE_URL is unset or empty. Running in standalone in-memory mode.");
+                None
+            }
+        };
+
         Ok(Arc::new(AppState {
             vector_store,
             catalog,
@@ -208,8 +236,26 @@ impl AppState {
             tmdb_api_key,
             tmdb_trailer_cache,
             http_client,
+            db_pool,
             start_time,
         }))
+    }
+
+    /// Create a clone of this AppState with a specific database pool (useful for testing).
+    #[allow(dead_code)]
+    pub fn with_db_pool(&self, pool: Option<sqlx::PgPool>) -> Arc<Self> {
+        Arc::new(AppState {
+            vector_store: Arc::clone(&self.vector_store),
+            catalog: Arc::clone(&self.catalog),
+            events_buffer: RwLock::new(self.events_buffer.read().clone()),
+            user_profiles: RwLock::new(self.user_profiles.read().clone()),
+            metrics: ServerMetrics::default(),
+            tmdb_api_key: self.tmdb_api_key.clone(),
+            tmdb_trailer_cache: RwLock::new(self.tmdb_trailer_cache.read().clone()),
+            http_client: self.http_client.clone(),
+            db_pool: pool,
+            start_time: self.start_time,
+        })
     }
 
     /// Ingest a telemetry event into the in-memory ring buffer and update live user profiles.

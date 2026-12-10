@@ -24,8 +24,8 @@ A recommendation system suggests items to users based on their preferences. For 
 ### Step 1: Clone and Install
 
 ```bash
-git clone https://github.com/pavanbadempet/Movie-Recommendation-System.git
-cd Movie-Recommendation-System
+git clone https://github.com/pavanbadempet/AI-Recommendation-System.git
+cd AI-Recommendation-System
 
 # Create virtual environment
 python -m venv .venv

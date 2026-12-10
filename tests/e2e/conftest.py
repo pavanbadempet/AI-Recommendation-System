@@ -1,4 +1,4 @@
-"""E2E Test Configuration, Fixtures, and Harness for Movie Recommendation System."""
+"""E2E Test Configuration, Fixtures, and Harness for AI Recommendation System."""
 
 from __future__ import annotations
 

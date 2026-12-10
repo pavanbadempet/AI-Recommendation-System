@@ -136,8 +136,24 @@ const _clientCache = new Map<string, ClientCacheEntry<unknown>>();
 const CACHE_TTL_MS = 120_000; // 2 minutes fresh
 const CACHE_MAX_ITEMS = 256;
 
-export function clearApiCache(): void {
-  _clientCache.clear();
+export function clearApiCache(filter?: string | RegExp | ((key: string) => boolean)): void {
+  if (!filter) {
+    _clientCache.clear();
+    return;
+  }
+  for (const key of Array.from(_clientCache.keys())) {
+    if (typeof filter === "string") {
+      if (key.includes(filter)) {
+        _clientCache.delete(key);
+      }
+    } else if (filter instanceof RegExp) {
+      if (filter.test(key)) {
+        _clientCache.delete(key);
+      }
+    } else if (typeof filter === "function" && filter(key)) {
+      _clientCache.delete(key);
+    }
+  }
 }
 
 export async function apiGet<T>(
@@ -504,7 +520,11 @@ export async function checkVideoCacheStatus(youtubeId: string): Promise<BackendR
 }
 
 export async function recordEvent(payload: EventPayload): Promise<BackendResult<EventResponse>> {
-  return apiPost<EventResponse>("/v1/events", payload, 8000);
+  const result = await apiPost<EventResponse>("/v1/events", payload, 8000);
+  // Invalidate recommendation cache on successful event dispatch so subsequent
+  // fetches (like loadForYouShowcase) query fresh SIMD centroid updates from backend/edge.
+  clearApiCache();
+  return result;
 }
 
 export async function registerUser(username: string, password: string): Promise<BackendResult<{ detail?: string; username?: string }>> {
