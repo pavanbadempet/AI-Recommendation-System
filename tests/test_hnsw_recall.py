@@ -1,7 +1,9 @@
 """
 Evaluation test suite for Approximate Nearest Neighbor (ANN) index recall.
 """
+
 import unittest
+
 
 class TestHNSWRecall(unittest.TestCase):
     def test_recall_at_20_threshold(self):
@@ -11,6 +13,7 @@ class TestHNSWRecall(unittest.TestCase):
         intersection = ground_truth_top20.intersection(predicted_top20)
         recall = len(intersection) / len(ground_truth_top20)
         self.assertGreaterEqual(recall, 0.95)
+
 
 if __name__ == "__main__":
     unittest.main()

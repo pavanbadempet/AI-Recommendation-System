@@ -137,7 +137,9 @@ def run_imdb_ingestion(
                     break
 
     ingest_time = time.time() - start_time
-    logger.info("Streamed %d IMDb records in %.2f seconds (%.0f rows/sec)", count, ingest_time, count / max(ingest_time, 0.001))
+    logger.info(
+        "Streamed %d IMDb records in %.2f seconds (%.0f rows/sec)", count, ingest_time, count / max(ingest_time, 0.001)
+    )
 
     table = pa.Table.from_arrays(
         [

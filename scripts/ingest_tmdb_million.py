@@ -9,13 +9,12 @@ Enriches existing records with full semantic metadata, genres, and popularity sc
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 import gzip
 import json
 import logging
 import os
 from pathlib import Path
-import sys
 import time
 import urllib.request
 
@@ -170,7 +169,9 @@ def run_ingestion(limit: int | None = None) -> dict:
                     break
 
     ingest_latency = time.time() - start_time
-    logger.info("Streamed %d records in %.2f seconds (%.0f rows/sec)", count, ingest_latency, count / max(ingest_latency, 0.001))
+    logger.info(
+        "Streamed %d records in %.2f seconds (%.0f rows/sec)", count, ingest_latency, count / max(ingest_latency, 0.001)
+    )
 
     # Construct Arrow Tables
     logger.info("Building PyArrow Bronze raw and Silver curated tables...")

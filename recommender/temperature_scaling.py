@@ -1,5 +1,7 @@
 """Temperature scaling calibration for SASRec prediction logits."""
+
 import numpy as np
+
 
 def calibrate_logits(logits: np.ndarray, temperature: float = 1.2) -> np.ndarray:
     scaled = logits / max(temperature, 1e-4)

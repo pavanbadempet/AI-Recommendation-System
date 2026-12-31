@@ -1,9 +1,12 @@
 """
 Unit tests for SciPy CSR sparse interaction matrix generation from tabular ratings.
 """
+
 import unittest
+
 import numpy as np
 from scipy.sparse import csr_matrix
+
 
 class TestSparseMatrixBuilder(unittest.TestCase):
     def test_csr_construction_dimensions(self):
@@ -14,6 +17,7 @@ class TestSparseMatrixBuilder(unittest.TestCase):
         self.assertEqual(matrix.shape, (3, 4))
         self.assertEqual(matrix.nnz, 5)
         self.assertAlmostEqual(matrix[0, 1], 4.5)
+
 
 if __name__ == "__main__":
     unittest.main()

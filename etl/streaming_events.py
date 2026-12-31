@@ -84,8 +84,8 @@ class LocalSchemaRegistryClient:
         try:
             schema = self.get_latest_schema(subject)
             required = schema.get("required_columns", [])
-            for col in required:
-                if col not in record or record[col] is None:
+            for req_col in required:
+                if req_col not in record or record[req_col] is None:
                     return False
 
             columns = schema.get("columns", {})

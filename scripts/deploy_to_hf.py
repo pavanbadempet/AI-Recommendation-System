@@ -71,7 +71,7 @@ def main():
     if not content.startswith("---\n"):
         frontmatter = "---\ntitle: AI Recommendation System\nemoji: 🎬\ncolorFrom: blue\ncolorTo: indigo\nsdk: docker\npinned: false\n---\n\n"
         with open("README.md", "w", encoding="utf-8") as f:
-            f.write(frontmatter + content.lstrip("- \t\r\n\\ntitle:"))
+            f.write(frontmatter + content.lstrip())
 
     print("Uploading folder with comprehensive ignore patterns...")
     commit_info = api.upload_folder(

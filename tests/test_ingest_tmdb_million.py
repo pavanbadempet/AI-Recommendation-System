@@ -1,7 +1,6 @@
 """Unit tests for TMDB 1.2M+ Catalog Ingestion Pipeline."""
 
 import pyarrow as pa
-import pytest
 
 from scripts.ingest_tmdb_million import (
     load_enriched_metadata_lookup,

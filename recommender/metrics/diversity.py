@@ -1,8 +1,9 @@
 """
 Ranking evaluation metrics: Intra-List Diversity (ILD) and Long-Tail Catalog Coverage.
 """
-from typing import List, Sequence
+
 import numpy as np
+
 
 def compute_intra_list_diversity(item_embeddings: np.ndarray) -> float:
     """Compute mean pairwise cosine distance across recommended items in top-K ranking."""

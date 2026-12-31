@@ -16,8 +16,6 @@ import argparse
 from datetime import datetime, timezone
 import json
 import logging
-import math
-import os
 from pathlib import Path
 import sys
 import time
@@ -57,6 +55,7 @@ def stage_1_bronze_ingestion(scale: str, max_rows: int | None = None) -> dict:
 
     # Ingest TMDB Movies via streaming pipeline
     from scripts.ingest_tmdb_million import run_ingestion as run_tmdb_ingest
+
     tmdb_limit = 50000 if scale == "quick" else (max_rows or None)
     tmdb_summary = run_tmdb_ingest(limit=tmdb_limit)
 
@@ -73,6 +72,7 @@ def stage_1_bronze_ingestion(scale: str, max_rows: int | None = None) -> dict:
     elif ML25M_RATINGS.exists():
         logger.info("Streaming ratings from MovieLens-25M CSV (%s)...", ML25M_RATINGS)
         import pandas as pd
+
         nrows = 100000 if scale == "quick" else max_rows
         df = pd.read_csv(ML25M_RATINGS, nrows=nrows)
         ratings_table = pa.Table.from_pandas(df)
@@ -96,7 +96,12 @@ def stage_1_bronze_ingestion(scale: str, max_rows: int | None = None) -> dict:
         ratings_count = num_bootstrap
 
     elapsed = time.time() - t0
-    logger.info("✅ Bronze Ingestion Complete: %d movies + %d ratings in %.2fs", tmdb_summary["total_movies_ingested"], ratings_count, elapsed)
+    logger.info(
+        "✅ Bronze Ingestion Complete: %d movies + %d ratings in %.2fs",
+        tmdb_summary["total_movies_ingested"],
+        ratings_count,
+        elapsed,
+    )
     return {
         "movies_bronze_count": tmdb_summary["total_movies_ingested"],
         "ratings_bronze_count": ratings_count,
@@ -149,7 +154,13 @@ def stage_2_silver_curation_and_contracts() -> dict:
     pq.write_table(clean_ratings, silver_clean_ratings_path, compression="snappy")
 
     elapsed = time.time() - t0
-    logger.info("✅ Silver Curation Complete: %d clean movies (%d quarantined), %d clean ratings in %.2fs", len(clean_movies), quarantine_count, len(clean_ratings), elapsed)
+    logger.info(
+        "✅ Silver Curation Complete: %d clean movies (%d quarantined), %d clean ratings in %.2fs",
+        len(clean_movies),
+        quarantine_count,
+        len(clean_ratings),
+        elapsed,
+    )
 
     return {
         "silver_clean_movies": len(clean_movies),
@@ -206,7 +217,7 @@ def stage_3_gold_dimensional_modeling() -> dict:
 
     # Aggregate user metrics: count and mean rating
     user_stats: dict[int, list[float]] = {}
-    for u, r in zip(users_arr, ratings_arr):
+    for u, r in zip(users_arr, ratings_arr, strict=True):
         if u not in user_stats:
             user_stats[u] = [0.0, 0]
         user_stats[u][0] += float(r)

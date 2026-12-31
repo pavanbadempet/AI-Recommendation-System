@@ -2,8 +2,8 @@
 
 import json
 from pathlib import Path
+
 import pyarrow.parquet as pq
-import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
@@ -54,7 +54,7 @@ def test_enterprise_lakehouse_audit_report():
     audit_file = QUALITY_DIR / "enterprise_lakehouse_audit.json"
     assert audit_file.exists(), f"Missing audit report: {audit_file}"
 
-    with open(audit_file, "r", encoding="utf-8") as f:
+    with open(audit_file, encoding="utf-8") as f:
         summary = json.load(f)
 
     assert summary["pipeline_name"] == "apex_enterprise_big_data_lakehouse"

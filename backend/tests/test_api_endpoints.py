@@ -85,7 +85,9 @@ def test_movie_trailer_endpoint_dune():
 def test_fetch_trailer_function():
     """Directly test fetch_trailer async function."""
     import asyncio
+
     from backend.api.recommendation_routes import fetch_trailer
+
     key = asyncio.run(fetch_trailer(1318447))
     assert key == "kgv8jf_8dm0"
     mario_key = asyncio.run(fetch_trailer(1226863))

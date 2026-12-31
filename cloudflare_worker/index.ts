@@ -1,6 +1,6 @@
 /**
  * Cloudflare Worker Edge Gateway for AI-Recommendation-System
- * 
+ *
  * Provides:
  * - Ultra-low-latency edge caching with Cloudflare KV (RECOMMENDATION_CACHE)
  * - Transparent proxying & event routing to Hugging Face Spaces pure-Rust engine

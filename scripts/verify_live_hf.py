@@ -1,7 +1,8 @@
-import urllib.request
 import json
+import urllib.request
 
 base = "https://pavanbadempet-movie-rec-api.hf.space"
+
 
 def test_endpoints():
     # 1. Health
@@ -18,7 +19,9 @@ def test_endpoints():
     items = results.get("results", results) if isinstance(results, dict) else results
     print(f"Results: {len(items)}")
     for m in items[:3]:
-        print(f"  [{m['id']}] {m['title']} ({m.get('release_date')}) - Score: {m.get('score')} - Genres: {m.get('genres')}")
+        print(
+            f"  [{m['id']}] {m['title']} ({m.get('release_date')}) - Score: {m.get('score')} - Genres: {m.get('genres')}"
+        )
 
     # 3. Vector Recommendations
     print("\n--- 3. Testing /v1/recommendations/id/872585 (Oppenheimer) ---")
@@ -38,6 +41,7 @@ def test_endpoints():
         print(f"  Popular: {m['title']} (pop: {m.get('popularity')})")
 
     print("\nALL VERIFICATIONS PASSED SUCCESSFULLY!")
+
 
 if __name__ == "__main__":
     test_endpoints()

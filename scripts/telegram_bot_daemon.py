@@ -7,9 +7,7 @@ import requests
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 DATABRICKS_HOST = "https://dbc-0d2f31ec-d157.cloud.databricks.com"
 DATABRICKS_TOKEN = os.environ.get("DATABRICKS_TOKEN", "")
-CLOUDFLARE_WORKER_URL = os.environ.get(
-    "CLOUDFLARE_WORKER_URL", "https://ai-recommendation-system.pavan9b.workers.dev"
-)
+CLOUDFLARE_WORKER_URL = os.environ.get("CLOUDFLARE_WORKER_URL", "https://ai-recommendation-system.pavan9b.workers.dev")
 
 TELEGRAM_API_URL = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
 
