@@ -16,7 +16,7 @@ on:
       base_url:
         description: 'Target API base URL'
         required: false
-        default: 'https://movie-recs-api-5qvy.onrender.com'
+        default: 'https://pavanbadempet-movie-rec-api.hf.space'
 
 jobs:
   k6-smoke:
@@ -33,19 +33,19 @@ jobs:
     - name: Install k6
       uses: grafana/setup-k6-action@v1.3.0
 
-    - name: Warm up Render gateway and Remote Recommender
+    - name: Warm up live serving API
       id: warmup
       env:
-        BASE_URL: ${{ github.event.inputs.base_url || 'https://movie-recs-api-5qvy.onrender.com' }}
+        BASE_URL: ${{ github.event.inputs.base_url || 'https://pavanbadempet-movie-rec-api.hf.space' }}
       run: |
-        echo "Warming up Render gateway health endpoint at $BASE_URL..."
+        echo "Warming up serving health endpoint at $BASE_URL..."
         is_warm="false"
         for i in {1..12}; do
           status_code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/health" || echo "failed")
-          echo "Gateway health warmup attempt $i: HTTP $status_code"
+          echo "Serving health warmup attempt $i: HTTP $status_code"
           if [ "$status_code" = "200" ]; then
-            echo "Render gateway is warm! Pre-warming recommendation pipeline..."
-            curl -s -o /dev/null "$BASE_URL/v1/recommendations/id/550?top_k=5" || true
+            echo "Serving API is warm! Pre-warming recommendation pipeline..."
+            curl -s -o /dev/null "$BASE_URL/v1/recommendations/id/550?n=5" || true
             is_warm="true"
             break
           fi
@@ -56,7 +56,7 @@ jobs:
     - name: Run k6 smoke test
       if: steps.warmup.outputs.is_warm == 'true'
       env:
-        BASE_URL: ${{ github.event.inputs.base_url || 'https://movie-recs-api-5qvy.onrender.com' }}
+        BASE_URL: ${{ github.event.inputs.base_url || 'https://pavanbadempet-movie-rec-api.hf.space' }}
         NOVA_API_KEY: ${{ secrets.NOVA_API_KEY }}
         SMOKE: ${{ github.event.inputs.smoke || 'true' }}
       run: |

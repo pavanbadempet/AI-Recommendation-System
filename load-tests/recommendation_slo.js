@@ -2,7 +2,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const isSmoke = __ENV.SMOKE === 'true';
-const baseURL = __ENV.BASE_URL || 'https://movie-recs-api-5qvy.onrender.com';
+const baseURL = __ENV.BASE_URL || 'https://pavanbadempet-movie-rec-api.hf.space';
 const apiKey = __ENV.API_KEY || '';
 
 export const options = isSmoke
@@ -41,9 +41,9 @@ export default function () {
   sleep(0.5);
 
   // 2. Movie Recommendation check
-  const recRes = http.get(`${baseURL}/v1/recommendations/id/550?top_k=5`, { headers });
+  const recRes = http.get(`${baseURL}/v1/recommendations/id/550?n=5`, { headers });
   check(recRes, {
-    'recommendation status is 200 or 404': (r) => r.status === 200 || r.status === 404 || r.status === 503,
+    'recommendation status is 200 or 404': (r) => r.status === 200 || r.status === 404,
   });
 
   sleep(0.5);
