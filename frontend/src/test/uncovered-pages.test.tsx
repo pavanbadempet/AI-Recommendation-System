@@ -114,7 +114,7 @@ describe("LandingPage", () => {
 
   it("switches to code tab and shows code snippet", async () => {
     render(<LandingPage onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByText("💻 Developer API"));
+    fireEvent.click(screen.getByRole("button", { name: /Developer API/i }));
     expect(screen.getByLabelText("API example code")).toBeInTheDocument();
     // Default language is curl — multiple matches expected from code snippet
     expect(screen.getAllByText(/X-Nova-API-Key/).length).toBeGreaterThanOrEqual(1);
@@ -123,7 +123,7 @@ describe("LandingPage", () => {
   it("switches between code language tabs", async () => {
     render(<LandingPage onNavigate={onNavigate} />);
     // Switch to code tab
-    fireEvent.click(screen.getByText("💻 Developer API"));
+    fireEvent.click(screen.getByRole("button", { name: /Developer API/i }));
 
     // Switch to Python
     fireEvent.click(screen.getByText("Python"));
@@ -176,11 +176,11 @@ describe("LandingPage", () => {
   it("switches back to mobile tab from code tab", () => {
     render(<LandingPage onNavigate={onNavigate} />);
     // Go to code
-    fireEvent.click(screen.getByText("💻 Developer API"));
+    fireEvent.click(screen.getByRole("button", { name: /Developer API/i }));
     expect(screen.getByLabelText("API example code")).toBeInTheDocument();
 
     // Go back to cinema preview
-    fireEvent.click(screen.getByText("🎬 Cinema Interface"));
+    fireEvent.click(screen.getByRole("button", { name: /Cinema Interface/i }));
     expect(screen.getByLabelText("Interactive cinema streaming preview")).toBeInTheDocument();
   });
 });

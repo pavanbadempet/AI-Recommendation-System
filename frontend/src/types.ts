@@ -8,6 +8,7 @@ export type Movie = {
   popularity?: number | null;
   release_date?: string | null;
   poster_path?: string | null;
+  backdrop_path?: string | null;
   metadata_completeness?: number | null;
   content_quality_score?: number | null;
   quality_bucket?: string | null;

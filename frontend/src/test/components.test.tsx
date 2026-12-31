@@ -447,9 +447,11 @@ describe("MovieDialog", () => {
     expect(screen.getByText("Sci-Fi")).toBeInTheDocument();
     expect(screen.getByText("Because you like futuristic space adventures.")).toBeInTheDocument();
 
-    // Credits and director render cleanly in the unified layout
+    // Credits and director render cleanly as individual editorial chips
     expect(screen.getByText("Jane Director")).toBeInTheDocument();
-    expect(screen.getByText("Jane Doe, John Smith")).toBeInTheDocument();
+    expect(screen.getByText("Jane Doe")).toBeInTheDocument();
+    expect(screen.getByText("John Smith")).toBeInTheDocument();
+    expect(screen.getByText("Director")).toBeInTheDocument();
     expect(screen.getByText("94% Match")).toBeInTheDocument();
   });
 
@@ -499,5 +501,60 @@ describe("MovieDialog", () => {
     const starBtn = screen.getByRole("button", { name: /rate 4 stars/i });
     fireEvent.click(starBtn);
     expect(onRatingMock).toHaveBeenCalledWith(mockMovie, 4);
+  });
+
+  it("renders KNOWN_CAST fallback chips and selects a More Like This film", () => {
+    const onSelectMovie = vi.fn();
+    const dune: Movie = {
+      id: 693134,
+      title: "Dune: Part Two",
+      overview: "Paul Atreides unites with the Fremen.",
+      genres: ["Sci-Fi", "Adventure"],
+      release_date: "2024-02-27",
+      runtime: 166,
+      vote_average: 8.2,
+      director: "Denis Villeneuve",
+    };
+    const interstellar: Movie = {
+      id: 157336,
+      title: "Interstellar",
+      genres: ["Sci-Fi", "Adventure"],
+      release_date: "2014-11-05",
+      vote_average: 8.4,
+    };
+    const godfather: Movie = {
+      id: 238,
+      title: "The Godfather",
+      genres: ["Crime", "Drama"],
+      release_date: "1972-03-14",
+      vote_average: 8.7,
+    };
+
+    render(
+      <MovieDialog
+        movie={dune}
+        onClose={vi.fn()}
+        relatedMovies={[dune, godfather, interstellar]}
+        onSelectMovie={onSelectMovie}
+      />
+    );
+
+    expect(screen.getByText("Cast & Crew")).toBeInTheDocument();
+    expect(screen.getByText("Denis Villeneuve")).toBeInTheDocument();
+    expect(screen.getByText("Timothée Chalamet")).toBeInTheDocument();
+    expect(screen.getByText("Zendaya")).toBeInTheDocument();
+
+    const relatedHeading = screen.getByText("More Like This");
+    expect(relatedHeading).toBeInTheDocument();
+
+    const relatedButtons = screen.getAllByRole("button").filter((btn) =>
+      btn.classList.contains("dialog-related-card")
+    );
+    expect(relatedButtons).toHaveLength(2);
+    expect(relatedButtons[0]).toHaveTextContent("Interstellar");
+    expect(relatedButtons[1]).toHaveTextContent("The Godfather");
+
+    fireEvent.click(relatedButtons[0]);
+    expect(onSelectMovie).toHaveBeenCalledWith(interstellar);
   });
 });

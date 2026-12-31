@@ -363,7 +363,8 @@ describe("fetchTmdbTrailer", () => {
     expect(key).toBe("kgv8jf_8dm0");
   });
 
-  it("falls back to direct TMDB API if backend returns null", async () => {
+  it("falls back to direct TMDB API if backend returns null and VITE_TMDB_API_KEY is configured", async () => {
+    vi.stubEnv("VITE_TMDB_API_KEY", "test_tmdb_key");
     const mockFetch = vi.fn().mockImplementation((url: string) => {
       if (url.includes("/movie/9999999/trailer")) {
         return Promise.resolve(makeResponse({ trailer_key: null }, 200, true));
@@ -381,9 +382,31 @@ describe("fetchTmdbTrailer", () => {
     });
     vi.stubGlobal("fetch", mockFetch);
 
-    const { fetchTmdbTrailer } = await import("../api");
-    const key = await fetchTmdbTrailer(9999999);
-    expect(key).toBe("direct_tmdb_key");
+    try {
+      const { fetchTmdbTrailer } = await import("../api");
+      const key = await fetchTmdbTrailer(9999999);
+      expect(key).toBe("direct_tmdb_key");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("skips direct TMDB API calls when no TMDB key env var is configured", async () => {
+    vi.stubEnv("VITE_TMDB_API_KEY", "");
+    vi.stubEnv("TMDB_API_KEY", "");
+    const mockFetch = vi.fn().mockImplementation(() => {
+      return Promise.resolve(makeResponse({ trailer_key: null }, 200, true));
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    try {
+      const { fetchTmdbTrailer } = await import("../api");
+      const key = await fetchTmdbTrailer(9999999);
+      expect(key).toBeNull();
+      expect(mockFetch.mock.calls.some((call: unknown[]) => String(call[0]).includes("api.themoviedb.org"))).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("resolves Super Mario Galaxy Movie trailer key from known dictionary", async () => {

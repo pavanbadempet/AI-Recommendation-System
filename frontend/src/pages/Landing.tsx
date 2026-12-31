@@ -12,12 +12,14 @@ import {
   ChevronRight,
   Database,
   Eye,
+  Film,
   GitBranch,
   Lock,
   MessageSquare,
   Network,
   Shield,
   Sparkles,
+  Terminal,
   Zap,
 } from "lucide-react";
 
@@ -208,69 +210,79 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
         </div>
 
         {/* Dynamic Mobile Preview vs API Code Container */}
-        <div className="hero-visual-wrapper" style={{ display: "flex", flexDirection: "column", gap: "12px", alignItems: "stretch", width: "100%" }}>
-          <div className="hero-tab-selector" style={{ display: "flex", gap: "8px", margin: "0 auto 8px auto" }}>
+        <div className="hero-visual-wrapper">
+          <div className="hero-tab-selector">
             <button
               type="button"
               className={`hero-tab-btn ${heroTab === "mobile" ? "active" : ""}`}
               onClick={() => setHeroTab("mobile")}
               style={{
-                background: heroTab === "mobile" ? "rgba(167, 139, 250, 0.12)" : "rgba(255, 255, 255, 0.02)",
-                border: "1px solid " + (heroTab === "mobile" ? "rgba(167, 139, 250, 0.3)" : "rgba(255,255,255,0.06)"),
+                background: heroTab === "mobile" ? "var(--accent)" : "rgba(255, 255, 255, 0.04)",
+                border: "1px solid " + (heroTab === "mobile" ? "var(--accent)" : "rgba(255,255,255,0.1)"),
                 borderRadius: "20px",
-                padding: "6px 14px",
+                padding: "7px 15px",
                 fontSize: "0.8rem",
-                color: heroTab === "mobile" ? "#c084fc" : "var(--muted)",
-                fontWeight: "600",
+                color: heroTab === "mobile" ? "var(--accent-ink)" : "var(--muted)",
+                fontWeight: "700",
                 cursor: "pointer",
-                transition: "all 0.2s ease"
+                transition: "all 0.2s ease",
+                whiteSpace: "nowrap",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
               }}
             >
-              🎬 Cinema Interface
+              <Film size={13} aria-hidden="true" />
+              <span>Cinema Interface</span>
             </button>
             <button
               type="button"
               className={`hero-tab-btn ${heroTab === "code" ? "active" : ""}`}
               onClick={() => setHeroTab("code")}
               style={{
-                background: heroTab === "code" ? "rgba(255, 255, 255, 0.08)" : "rgba(255, 255, 255, 0.02)",
-                border: "1px solid " + (heroTab === "code" ? "rgba(255, 255, 255, 0.15)" : "rgba(255,255,255,0.06)"),
+                background: heroTab === "code" ? "var(--accent)" : "rgba(255, 255, 255, 0.04)",
+                border: "1px solid " + (heroTab === "code" ? "var(--accent)" : "rgba(255,255,255,0.1)"),
                 borderRadius: "20px",
-                padding: "6px 14px",
+                padding: "7px 15px",
                 fontSize: "0.8rem",
-                color: heroTab === "code" ? "#fff" : "var(--muted)",
-                fontWeight: "600",
+                color: heroTab === "code" ? "var(--accent-ink)" : "var(--muted)",
+                fontWeight: "700",
                 cursor: "pointer",
-                transition: "all 0.2s ease"
+                transition: "all 0.2s ease",
+                whiteSpace: "nowrap",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
               }}
             >
-              💻 Developer API
+              <Terminal size={13} aria-hidden="true" />
+              <span>Developer API</span>
             </button>
           </div>
 
           {heroTab === "mobile" ? (
             <div className="landing-app-preview" aria-label="Interactive cinema streaming preview">
               <div className="app-preview-header">
-                <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                <div style={{ display: "flex", gap: "6px", alignItems: "center", minWidth: 0 }}>
                   <span className="dot red" />
                   <span className="dot yellow" />
                   <span className="dot green" />
-                  <span className="app-preview-title" style={{ marginLeft: "8px", fontWeight: "700", fontSize: "0.8rem", color: "#e2e8f0" }}>NOVA Cinema</span>
+                  <span className="app-preview-title">NOVA Cinema</span>
                 </div>
-                <span style={{ fontSize: "0.68rem", color: "var(--success)", display: "flex", alignItems: "center", gap: "4px", background: "rgba(16, 185, 129, 0.1)", padding: "2px 8px", borderRadius: "12px", border: "1px solid rgba(16, 185, 129, 0.2)" }}>
-                  <span style={{ width: "6px", height: "6px", background: "var(--success)", borderRadius: "50%" }}></span> Live Vector Engine
+                <span className="app-preview-live-pill">
+                  <span className="app-preview-live-dot" /> Vector Engine
                 </span>
               </div>
 
               <div className="app-preview-body">
                 <div className="app-preview-search">
-                  <Sparkles size={14} style={{ color: "#a78bfa", flexShrink: 0 }} />
-                  <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "0.8rem", color: "#cbd5e1" }}>Atmospheric neo-noir psychological thrillers with high-entropy plot twists</span>
-                  <span style={{ marginLeft: "auto", fontSize: "0.65rem", padding: "2px 6px", background: "rgba(167, 139, 250, 0.15)", color: "#c084fc", borderRadius: "4px", fontWeight: "600", whiteSpace: "nowrap" }}>768-dim SBERT</span>
+                  <Sparkles size={14} style={{ color: "var(--cinema-gold)", flexShrink: 0, marginTop: "2px" }} />
+                  <span className="app-preview-prompt">Atmospheric neo-noir psychological thrillers with high-entropy plot twists</span>
+                  <span className="app-preview-model-chip">768-D</span>
                 </div>
 
-                <div style={{ display: "flex", gap: "6px", overflowX: "hidden", paddingBottom: "2px" }}>
-                  <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(167, 139, 250, 0.15)", borderRadius: "20px", border: "1px solid rgba(167, 139, 250, 0.3)", color: "#c084fc", whiteSpace: "nowrap" }}>Psychological Thriller</span>
+                <div className="app-preview-tag-row">
+                  <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(245, 197, 24, 0.1)", borderRadius: "20px", border: "1px solid rgba(245, 197, 24, 0.28)", color: "var(--cinema-gold)", whiteSpace: "nowrap" }}>Psychological Thriller</span>
                   <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(255,255,255,0.04)", borderRadius: "20px", border: "1px solid rgba(255,255,255,0.08)", color: "var(--muted)", whiteSpace: "nowrap" }}>Neo-Noir</span>
                   <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(255,255,255,0.04)", borderRadius: "20px", border: "1px solid rgba(255,255,255,0.08)", color: "var(--muted)", whiteSpace: "nowrap" }}>Mystery</span>
                 </div>
@@ -278,26 +290,35 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
                 <div className="app-preview-featured">
                   <img
                     className="app-preview-poster"
-                    src="https://image.tmdb.org/t/p/w500/rPdtOFS5hgg2JMRIvGJA2IZ49aU.jpg"
+                    src="https://image.tmdb.org/t/p/w500/69Sns8WoET6CfaYlIkHbla4l7nC.jpg"
                     alt="Se7en"
+                    loading="lazy"
+                    onError={(e) => {
+                      const el = e.currentTarget;
+                      if (!el.dataset.hasFallback) {
+                        el.dataset.hasFallback = "true";
+                        el.src =
+                          "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 750' width='500' height='750'%3E%3Crect width='100%25' height='100%25' fill='%23121216'/%3E%3Ctext x='50%25' y='50%25' font-family='sans-serif' font-size='22' font-weight='700' fill='%2394a3b8' text-anchor='middle' letter-spacing='1.5'%3ENOVA CINEMA%3C/text%3E%3C/svg%3E";
+                      }
+                    }}
                   />
                   <div className="app-preview-info">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                       <span className="app-preview-name" style={{ fontWeight: "700", color: "#fff", fontSize: "0.95rem" }}>Se7en (1995)</span>
-                      <span className="app-preview-score" style={{ whiteSpace: "nowrap", color: "#fbbf24", fontWeight: "700", fontSize: "0.85rem" }}>8.6 ★</span>
+                      <span className="app-preview-score" style={{ whiteSpace: "nowrap", color: "var(--cinema-gold)", fontWeight: "700", fontSize: "0.85rem" }}>8.6 ★</span>
                     </div>
                     <span className="app-preview-meta" style={{ fontSize: "0.75rem", color: "var(--muted)" }}>Crime, Thriller, Mystery • Dir. David Fincher</span>
                     <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
-                      <span style={{ fontSize: "0.68rem", padding: "2px 8px", background: "rgba(99, 102, 241, 0.15)", color: "#a5b4fc", borderRadius: "6px", fontWeight: "700", border: "1px solid rgba(99, 102, 241, 0.3)" }}>
+                      <span style={{ fontSize: "0.68rem", padding: "2px 8px", background: "rgba(255, 255, 255, 0.08)", color: "#fafafa", borderRadius: "6px", fontWeight: "700", border: "1px solid rgba(255, 255, 255, 0.18)" }}>
                         Vector Similarity: 94% Match
                       </span>
-                      <span style={{ fontSize: "0.68rem", padding: "2px 8px", background: "rgba(16, 185, 129, 0.12)", color: "#34d399", borderRadius: "6px", fontWeight: "600" }}>
+                      <span style={{ fontSize: "0.68rem", padding: "2px 8px", background: "rgba(16, 185, 129, 0.12)", color: "#34d399", borderRadius: "6px", fontWeight: "600", border: "1px solid rgba(16, 185, 129, 0.25)" }}>
                         Multi-Hop KG Overlap
                       </span>
                     </div>
-                    <div style={{ background: "rgba(167, 139, 250, 0.08)", border: "1px solid rgba(167, 139, 250, 0.15)", borderRadius: "10px", padding: "8px 10px", marginTop: "6px" }}>
-                      <span style={{ fontSize: "0.7rem", fontWeight: "700", color: "#c084fc", display: "flex", alignItems: "center", gap: "4px" }}>
-                        <Sparkles size={11} /> AI Neural Recommender Rationale
+                    <div style={{ background: "rgba(255, 255, 255, 0.04)", border: "1px solid rgba(255, 255, 255, 0.12)", borderRadius: "10px", padding: "8px 10px", marginTop: "6px" }}>
+                      <span style={{ fontSize: "0.7rem", fontWeight: "700", color: "#e4e4e7", display: "flex", alignItems: "center", gap: "4px" }}>
+                        <Sparkles size={11} style={{ flexShrink: 0 }} /> AI Neural Recommender Rationale
                       </span>
                       <p style={{ margin: "2px 0 0 0", fontSize: "0.75rem", lineHeight: "1.35", color: "rgba(255,255,255,0.75)" }}>
                         High cosine proximity in thematic latent space; shares director style, grim detective cinematography, and psychological dissonance.
@@ -306,12 +327,21 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
                   </div>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "4px" }}>
-                  <button type="button" style={{ flex: 1, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "10px", padding: "8px 14px", fontSize: "0.75rem", color: "#fff", cursor: "pointer", fontWeight: "600" }}>
+                <div className="app-preview-actions">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("profile")}
+                    style={{ flex: "1 1 130px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "8px 12px", fontSize: "0.75rem", color: "#fff", cursor: "pointer", fontWeight: "600", whiteSpace: "nowrap" }}
+                  >
                     + Add to Watchlist
                   </button>
-                  <button type="button" style={{ flex: 1, background: "var(--accent)", border: "none", borderRadius: "10px", padding: "8px 14px", fontSize: "0.75rem", color: "#fff", fontWeight: "700", cursor: "pointer", boxShadow: "0 2px 10px rgba(99, 102, 241, 0.4)" }}>
-                    ✨ Discover Similar Titles
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("search")}
+                    style={{ flex: "1 1 150px", background: "var(--accent)", border: "none", borderRadius: "10px", padding: "8px 12px", fontSize: "0.75rem", color: "var(--accent-ink)", fontWeight: "700", cursor: "pointer", boxShadow: "0 4px 14px rgba(250, 250, 250, 0.16)", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
+                  >
+                    <Sparkles size={13} aria-hidden="true" />
+                    <span>Discover Similar Titles</span>
                   </button>
                 </div>
               </div>

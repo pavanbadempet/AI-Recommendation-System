@@ -174,9 +174,15 @@ function EvalSection({
         {title}
       </h3>
       {loading && (
-        <div className="eval-loading" role="status" aria-live="polite">
-          <Loader2 size={18} className="spin" aria-hidden="true" />
-          <span>Loading…</span>
+        <div className="eval-loading-state">
+          <div className="eval-loading" role="status" aria-live="polite">
+            <Loader2 size={16} className="spin" aria-hidden="true" />
+            <span>Loading metrics…</span>
+          </div>
+          <div className="eval-skeleton-rows" aria-hidden="true">
+            <div className="eval-skeleton-bar" />
+            <div className="eval-skeleton-bar short" />
+          </div>
         </div>
       )}
       {!loading && error && (

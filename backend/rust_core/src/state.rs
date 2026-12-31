@@ -190,8 +190,7 @@ impl AppState {
             .ok()
             .or_else(|| std::env::var("TMDB_KEY").ok())
             .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .or_else(|| Some("44726ef95f4d79cb7001a4947fca7f53".to_string()));
+            .filter(|s| !s.is_empty());
 
         let http_client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(8))

@@ -403,12 +403,12 @@ export async function fetchTmdbTrailer(movieId: number): Promise<string | null> 
     if (result.data.trailer_key) return result.data.trailer_key;
   } catch { /* no trailer proxy endpoint, try direct client TMDB fallback */ }
 
-  // 2. Try direct client fetch to TMDB API if backend proxy returned null or is unavailable
+  // 2. Try direct client fetch to TMDB API only when a client key is explicitly configured
   try {
     const rawKey =
       (import.meta.env.VITE_TMDB_API_KEY as string | undefined) ||
       (import.meta.env.TMDB_API_KEY as string | undefined) ||
-      "44726ef95f4d79cb7001a4947fca7f53";
+      "";
     const tmdbKey = rawKey ? rawKey.replace(/^Bearer\s+/i, "").trim() : "";
 
     if (tmdbKey) {

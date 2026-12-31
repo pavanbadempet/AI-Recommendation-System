@@ -428,6 +428,12 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
       }
 
       // 6. Draw Luminous Stellar Nodes
+      const labelCandidates: Array<{
+        node: typeof projectedNodes[number];
+        radius: number;
+        isPriority: boolean;
+      }> = [];
+
       projectedNodes.forEach((node) => {
         const isHovered = hoveredNodeRef.current?.id === node.id;
         const isSelected = selectedNodeRef.current?.id === node.id;
@@ -471,17 +477,55 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
           ctx.stroke();
         }
 
-        // Floating 3D Movie Titles
         if (node.isAnchor || isHovered || isSelected) {
-          const fontSize = Math.max(9, Math.min(13, 3800 / Math.max(1, node.pz || 1)));
-          ctx.font = `${isHovered || isSelected ? "700" : "500"} ${fontSize}px "Inter", -apple-system, sans-serif`;
-          ctx.fillStyle = isHovered || isSelected ? "#ffffff" : "rgba(255, 255, 255, 0.85)";
-          ctx.textAlign = "center";
-          ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-          ctx.shadowBlur = 4;
-          ctx.fillText(node.title, node.px!, node.py! - radius - 6);
-          ctx.shadowBlur = 0;
+          labelCandidates.push({ node, radius, isPriority: isHovered || isSelected });
         }
+      });
+
+      // 7. Draw Collision-Free Floating 3D Movie Labels (priority + nearest first)
+      labelCandidates.sort((a, b) => {
+        if (a.isPriority !== b.isPriority) return a.isPriority ? -1 : 1;
+        return (a.node.pz || 0) - (b.node.pz || 0);
+      });
+
+      const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+      const padX = 6;
+      const padY = 4;
+
+      labelCandidates.forEach(({ node, radius, isPriority }) => {
+        const fontSize = Math.max(10, Math.min(13, 3900 / Math.max(1, node.pz || 1)));
+        ctx.font = `${isPriority ? "700" : "500"} ${fontSize}px "Inter", -apple-system, sans-serif`;
+        const maxChars = isPriority ? 40 : 22;
+        const labelText = node.title.length > maxChars ? `${node.title.slice(0, maxChars - 1)}…` : node.title;
+        const textWidth = ctx.measureText(labelText).width;
+        const boxW = textWidth + 12;
+        const boxH = fontSize + 8;
+        const rawX = node.px!;
+        const x1 = Math.max(8, Math.min(width - boxW - 8, rawX - boxW / 2));
+        const y2 = node.py! - radius - 6;
+        const y1 = y2 - boxH;
+
+        if (y1 < 8 || y2 > height - 8) return;
+
+        const collides = !isPriority && placedBoxes.some(
+          (b) => !(x1 + boxW + padX < b.x1 || x1 - padX > b.x2 || y1 + boxH + padY < b.y1 || y1 - padY > b.y2)
+        );
+        if (collides) return;
+
+        placedBoxes.push({ x1, y1, x2: x1 + boxW, y2: y1 + boxH });
+
+        ctx.fillStyle = isPriority ? "rgba(9, 10, 18, 0.92)" : "rgba(5, 6, 13, 0.72)";
+        ctx.strokeStyle = isPriority ? `${node.color}aa` : "rgba(255, 255, 255, 0.12)";
+        ctx.lineWidth = isPriority ? 1.2 : 0.75;
+        ctx.beginPath();
+        ctx.roundRect(x1, y1, boxW, boxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isPriority ? "#ffffff" : "rgba(241, 245, 249, 0.9)";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(labelText, x1 + boxW / 2, y1 + boxH / 2 + 0.5);
       });
 
       // Auto-Orbit

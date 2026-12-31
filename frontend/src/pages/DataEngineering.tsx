@@ -25,11 +25,12 @@ interface PipelineMetric {
 
 export function DataEngineeringPage() {
   const [activeTab, setActiveTab] = useState<"medallion" | "streaming" | "quality" | "schemas">("medallion");
-  const [eventCount, setEventCount] = useState<number>(2048);
+  const [eventCount, setEventCount] = useState<number>(0);
+  const [telemetryLive, setTelemetryLive] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const [simEventType, setSimEventType] = useState<string>("like");
   const [simMovieId, setSimMovieId] = useState<string>("27205"); // Inception
-  const [simStatus, setSimStatus] = useState<string | null>(null);
+  const [simStatus, setSimStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
 
   useEffect(() => {
@@ -37,11 +38,14 @@ export function DataEngineeringPage() {
     const fetchMetrics = async () => {
       try {
         const res = await apiGet<{ status: string; total_events?: number; movie_count?: number }>("/health");
-        if (res.data && res.data.total_events) {
-          setEventCount(res.data.total_events);
+        if (res.data) {
+          setTelemetryLive(res.data.status === "ok" || res.data.status === "online");
+          if (typeof res.data.total_events === "number") {
+            setEventCount(res.data.total_events);
+          }
         }
       } catch {
-        // Fallback to initial count
+        setTelemetryLive(false);
       }
     };
     void fetchMetrics();
@@ -61,14 +65,22 @@ export function DataEngineeringPage() {
       const res = await apiPost<{ status: string; message: string }>("/events/ingest", payload);
       if (res.data) {
         setEventCount((prev) => prev + 1);
-        setSimStatus(`Event ingested successfully! Contextual Bandit exploration weights updated (<0.5ms).`);
+        setSimStatus({
+          kind: "ok",
+          text: res.data.message || "Event ingested by backend telemetry endpoint.",
+        });
       } else {
-        setEventCount((prev) => prev + 1);
-        setSimStatus(`Local telemetry WAL recorded (HTTP status: synced).`);
+        setSimStatus({
+          kind: "error",
+          text: "Ingest endpoint returned an empty response. Event count unchanged.",
+        });
       }
-    } catch {
-      setEventCount((prev) => prev + 1);
-      setSimStatus(`Telemetry WAL appended (offline replay ready).`);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "backend unreachable";
+      setSimStatus({
+        kind: "error",
+        text: `Ingest failed (${reason}). No event was persisted.`,
+      });
     } finally {
       setIsSimulating(false);
     }
@@ -108,54 +120,54 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
     {
       label: "Total Lakehouse Records",
       value: "21,048,590",
-      sub: "1M+ TMDB Movies + 20M MovieLens Ratings",
-      status: "live",
+      sub: "Reference design: TMDB Movies + MovieLens Ratings",
+      status: telemetryLive ? "live" : "ready",
     },
     {
       label: "Databricks Streaming Job",
       value: "Job #772367112113846",
-      sub: "Continuous Streaming Ingestion (Unity Catalog: apex)",
-      status: "live",
+      sub: "Configured Unity Catalog pipeline (apex)",
+      status: telemetryLive ? "live" : "ready",
     },
     {
       label: "Vector Database Cluster",
       value: "10-Shard Neon Serverless",
       sub: "pgvector HNSW (768-D SBERT, m=16, ef=64)",
-      status: "live",
+      status: telemetryLive ? "live" : "ready",
     },
     {
       label: "Serving Vector Latency",
       value: "< 4.8 ms",
-      sub: "p99 Query SLA (Rust SIMD Turbovec + HNSW)",
-      status: "live",
+      sub: "Target p99 SLA (Rust SIMD Turbovec + HNSW)",
+      status: telemetryLive ? "live" : "ready",
     },
   ];
 
   return (
-    <div className="glass-panel" style={{ padding: "32px", display: "flex", flexDirection: "column", gap: "28px", background: "rgba(8, 9, 16, 0.85)", borderRadius: "20px", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
+    <div className="glass-panel data-platform-shell" style={{ display: "flex", flexDirection: "column", gap: "24px", background: "rgba(8, 9, 16, 0.85)", borderRadius: "20px", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
       {/* Header Banner */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", borderBottom: "1px solid rgba(255, 255, 255, 0.08)", paddingBottom: "24px" }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-            <div style={{ background: "rgba(6, 182, 212, 0.15)", color: "#22d3ee", padding: "6px 12px", borderRadius: "20px", fontSize: "0.75rem", fontWeight: "800", textTransform: "uppercase", letterSpacing: "0.08em", display: "flex", alignItems: "center", gap: "6px" }}>
-              <Radio size={13} className="pulse" />
-              <span>Live Enterprise Data Platform</span>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", borderBottom: "1px solid rgba(255, 255, 255, 0.08)", paddingBottom: "22px" }}>
+        <div style={{ minWidth: 0, flex: "1 1 320px" }}>
+          <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "10px" }}>
+            <div style={{ background: telemetryLive ? "rgba(16, 185, 129, 0.14)" : "rgba(6, 182, 212, 0.14)", color: telemetryLive ? "#34d399" : "#22d3ee", padding: "6px 12px", borderRadius: "20px", fontSize: "0.72rem", fontWeight: "800", textTransform: "uppercase", letterSpacing: "0.08em", display: "inline-flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap" }}>
+              <Radio size={13} className={telemetryLive ? "pulse" : undefined} style={{ flexShrink: 0 }} />
+              <span>{telemetryLive ? "Live Enterprise Data Platform" : "Enterprise Lakehouse Architecture"}</span>
             </div>
             <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>PySpark 4.2 • Delta Lake 3.2 • Databricks Medallion</span>
           </div>
-          <h1 style={{ fontSize: "1.8rem", fontWeight: "800", margin: 0, color: "#ffffff" }}>
+          <h1 style={{ fontSize: "clamp(1.35rem, 3.2vw, 1.85rem)", fontWeight: "800", lineHeight: 1.2, margin: 0, color: "#ffffff" }}>
             Lakehouse Engineering & Real-Time Ingestion Architecture
           </h1>
-          <p style={{ fontSize: "0.9rem", color: "var(--muted)", margin: "6px 0 0 0", maxWidth: "840px", lineHeight: 1.5 }}>
-            Production-grade distributed data architecture processing <strong>21M+ records</strong>. Built with Databricks PySpark Delta Medallion pipelines, 10-shard Neon pgvector HNSW indexing, and sub-second real-time streaming telemetry.
+          <p style={{ fontSize: "0.9rem", color: "var(--muted)", margin: "8px 0 0 0", maxWidth: "840px", lineHeight: 1.55 }}>
+            Distributed data architecture specification for <strong>21M+ records</strong> with Databricks PySpark Delta Medallion pipelines, 10-shard Neon pgvector HNSW indexing, and real-time streaming telemetry.
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px", flexShrink: 0 }}>
           <a
-            href="https://gitlab.com/pavan9b/AI-Recommendation-System"
+            href="https://github.com/pavanbadempet/AI-Recommendation-System"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             style={{
               display: "flex",
               alignItems: "center",
@@ -168,17 +180,18 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
               fontSize: "0.85rem",
               fontWeight: "600",
               textDecoration: "none",
+              whiteSpace: "nowrap",
             }}
           >
-            <GitBranch size={16} />
+            <GitBranch size={16} style={{ flexShrink: 0 }} />
             <span>GitHub Repository</span>
-            <ExternalLink size={14} style={{ color: "var(--muted)" }} />
+            <ExternalLink size={14} style={{ color: "var(--muted)", flexShrink: 0 }} />
           </a>
         </div>
       </div>
 
       {/* Top Telemetry KPI Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
         {pipelineMetrics.map((m) => (
           <div
             key={m.label}
@@ -190,17 +203,18 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
               display: "flex",
               flexDirection: "column",
               gap: "8px",
+              minWidth: 0,
             }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.75rem", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+              <span style={{ fontSize: "0.73rem", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted)" }}>
                 {m.label}
               </span>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.68rem", color: "#10b981", background: "rgba(16, 185, 129, 0.12)", padding: "2px 8px", borderRadius: "12px", fontWeight: "700" }}>
-                ● Active
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.66rem", color: m.status === "live" ? "#10b981" : "#38bdf8", background: m.status === "live" ? "rgba(16, 185, 129, 0.12)" : "rgba(56, 189, 248, 0.1)", padding: "2px 8px", borderRadius: "12px", fontWeight: "700", whiteSpace: "nowrap", flexShrink: 0 }}>
+                {m.status === "live" ? "● Live" : "Spec"}
               </span>
             </div>
-            <div style={{ fontSize: "1.45rem", fontWeight: "800", color: "#ffffff" }}>
+            <div style={{ fontSize: "clamp(1.15rem, 2vw, 1.45rem)", fontWeight: "800", color: "#ffffff", overflowWrap: "anywhere" }}>
               {m.value}
             </div>
             <div style={{ fontSize: "0.78rem", color: "var(--text-muted)", lineHeight: 1.4 }}>
@@ -227,9 +241,11 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
             background: activeTab === "medallion" ? "rgba(6, 182, 212, 0.12)" : "transparent",
             color: activeTab === "medallion" ? "#22d3ee" : "var(--muted)",
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }}
         >
-          <Layers size={16} />
+          <Layers size={16} style={{ flexShrink: 0 }} />
           <span>Medallion Pipeline (Bronze → Silver → Gold)</span>
         </button>
 
@@ -248,9 +264,11 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
             background: activeTab === "streaming" ? "rgba(6, 182, 212, 0.12)" : "transparent",
             color: activeTab === "streaming" ? "#22d3ee" : "var(--muted)",
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }}
         >
-          <Activity size={16} />
+          <Activity size={16} style={{ flexShrink: 0 }} />
           <span>Real-Time Streaming & Ingestion ({eventCount.toLocaleString()} Events)</span>
         </button>
 
@@ -269,9 +287,11 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
             background: activeTab === "quality" ? "rgba(6, 182, 212, 0.12)" : "transparent",
             color: activeTab === "quality" ? "#22d3ee" : "var(--muted)",
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }}
         >
-          <ShieldCheck size={16} />
+          <ShieldCheck size={16} style={{ flexShrink: 0 }} />
           <span>Data Quality & Governance</span>
         </button>
 
@@ -290,9 +310,11 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
             background: activeTab === "schemas" ? "rgba(6, 182, 212, 0.12)" : "transparent",
             color: activeTab === "schemas" ? "#22d3ee" : "var(--muted)",
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }}
         >
-          <Code2 size={16} />
+          <Code2 size={16} style={{ flexShrink: 0 }} />
           <span>PySpark Code & DDL</span>
         </button>
       </div>
@@ -373,7 +395,7 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
                 Delta Liquid Clustering Optimization
               </h4>
               <p style={{ margin: 0, fontSize: "0.84rem", color: "var(--text-muted)", lineHeight: 1.4 }}>
-                Replaced legacy Hive static partitioning with Delta Liquid Clustering (<code>CLUSTER BY (primary_genre, release_year)</code>). This avoids small-file fragmentation and provides $4.2\times$ faster PySpark scan speeds across 21M rows.
+                Replaced legacy Hive static partitioning with Delta Liquid Clustering (<code>CLUSTER BY (primary_genre, release_year)</code>). This avoids small-file fragmentation and provides 4.2× faster PySpark scan speeds across 21M rows.
               </p>
             </div>
           </div>
@@ -402,6 +424,7 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
 
             <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
               <select
+                aria-label="Interaction event type"
                 value={simEventType}
                 onChange={(e) => setSimEventType(e.target.value)}
                 style={{
@@ -421,6 +444,7 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
               </select>
 
               <select
+                aria-label="Target movie"
                 value={simMovieId}
                 onChange={(e) => setSimMovieId(e.target.value)}
                 style={{
@@ -463,9 +487,22 @@ CREATE TABLE IF NOT EXISTS apex.gold.movie_embeddings (
             </div>
 
             {simStatus && (
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "0.82rem", color: "#10b981", background: "rgba(16, 185, 129, 0.1)", padding: "8px 14px", borderRadius: "8px" }}>
+              <div
+                role={simStatus.kind === "error" ? "alert" : "status"}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontSize: "0.82rem",
+                  color: simStatus.kind === "error" ? "#fca5a5" : "#10b981",
+                  background: simStatus.kind === "error" ? "rgba(239, 68, 68, 0.12)" : "rgba(16, 185, 129, 0.1)",
+                  border: simStatus.kind === "error" ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid rgba(16, 185, 129, 0.25)",
+                  padding: "8px 14px",
+                  borderRadius: "8px",
+                }}
+              >
                 <CheckCircle2 size={15} />
-                <span>{simStatus}</span>
+                <span>{simStatus.text}</span>
               </div>
             )}
           </div>

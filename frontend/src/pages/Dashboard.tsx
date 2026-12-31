@@ -117,8 +117,8 @@ function HardwareCard({
             <span>GPU Core Acceleration</span>
             <span style={{ color: gpuAvailable ? "#10b981" : "var(--quiet)" }}>{gpuAvailable ? "Accelerated" : "Disabled"}</span>
           </div>
-          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.05)", borderRadius: "3px", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: gpuAvailable ? "100%" : "0%", background: "linear-gradient(90deg, #7c3aed, #ec4899)", borderRadius: "3px" }}></div>
+          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: "3px", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: gpuAvailable ? "100%" : "0%", background: "linear-gradient(90deg, #fafafa, #22d3ee)", borderRadius: "3px" }}></div>
           </div>
         </div>
 
@@ -127,8 +127,8 @@ function HardwareCard({
             <span>RAM Allocation</span>
             <span>{ramGb.toFixed(1)} GB</span>
           </div>
-          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.05)", borderRadius: "3px", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(100, (ramGb / 32) * 100)}%`, background: "linear-gradient(90deg, #7c3aed, #06b6d4)", borderRadius: "3px" }}></div>
+          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: "3px", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${Math.min(100, (ramGb / 32) * 100)}%`, background: "linear-gradient(90deg, #a1a1aa, #22d3ee)", borderRadius: "3px" }}></div>
           </div>
         </div>
 
@@ -137,16 +137,19 @@ function HardwareCard({
             <span>CPU Core Threading</span>
             <span>{cpuCores} Threads</span>
           </div>
-          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.05)", borderRadius: "3px", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(100, (cpuCores / 16) * 100)}%`, background: "linear-gradient(90deg, #ec4899, #06b6d4)", borderRadius: "3px" }}></div>
+          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: "3px", overflow: "hidden" }}>
+            <div style={{ height: "100%", width: `${Math.min(100, (cpuCores / 16) * 100)}%`, background: "linear-gradient(90deg, #10b981, #22d3ee)", borderRadius: "3px" }}></div>
           </div>
         </div>
       </div>
-      <div className="status-desc" style={{ marginTop: "12px" }}>
-        <span>Hardware specifications detected on the hosting environment executing models.</span>
-        <span><strong>Technical:</strong> Direct OS-level queries checking RAM capacity, CPU cores, and NVIDIA CUDA compute availability.</span>
-        <span><strong>Example:</strong> {ramGb.toFixed(1)} GB RAM Allocation indicates the hosting space has been provisioned with large memory capacity.</span>
-      </div>
+      <details className="tech-disclosure">
+        <summary>Details & methodology</summary>
+        <div className="status-desc">
+          <span>Hardware specifications detected on the hosting environment executing models.</span>
+          <span><strong>Technical:</strong> Direct OS-level queries checking RAM capacity, CPU cores, and NVIDIA CUDA compute availability.</span>
+          <span><strong>Example:</strong> {ramGb.toFixed(1)} GB RAM Allocation indicates the hosting space has been provisioned with large memory capacity.</span>
+        </div>
+      </details>
     </div>
   );
 
@@ -207,11 +210,14 @@ function SloMetrics({
           <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.9rem", fontWeight: "700" }} aria-label={`Uptime ${fmtUptime(uptimeSeconds)}`}>{fmtUptime(uptimeSeconds)}</dd>
         </div>
       </dl>
-      <div className="status-desc" style={{ marginTop: "12px" }}>
-        <span>Live service-level objective (SLO) metrics measuring latency, error rates, and traffic throughput.</span>
-        <span><strong>Technical:</strong> Calculated over a rolling 1-hour window from memory-buffered request metrics in FastAPI middleware.</span>
-        <span><strong>Example:</strong> A P95 latency of {p95 != null ? `${p95.toFixed(0)}ms` : "30ms"} means 95% of recommendation queries are completed within that duration.</span>
-      </div>
+      <details className="tech-disclosure">
+        <summary>Details & methodology</summary>
+        <div className="status-desc">
+          <span>Live service-level objective (SLO) metrics measuring latency, error rates, and traffic throughput.</span>
+          <span><strong>Technical:</strong> Calculated over a rolling 1-hour window from memory-buffered request metrics in FastAPI middleware.</span>
+          <span><strong>Example:</strong> A P95 latency of {p95 != null ? `${p95.toFixed(0)}ms` : "30ms"} means 95% of recommendation queries are completed within that duration.</span>
+        </div>
+      </details>
     </div>
   );
 }
@@ -268,11 +274,14 @@ function PlatformInfoCard({ info }: { info: PlatformInfo }) {
           </div>
         )}
       </dl>
-      <div className="status-desc" style={{ marginTop: "12px" }}>
-        <span>Static information about the current API deployment version, code commit, and database catalog.</span>
-        <span><strong>Technical:</strong> Exposes the system environment variable metadata, active git SHA commit hash, and item count in the SQLite database.</span>
-        <span><strong>Example:</strong> Catalog Size of {info.movie_count != null ? info.movie_count.toLocaleString() : "75,253"} movies represents the total number of indexable items currently in the recommendation corpus.</span>
-      </div>
+      <details className="tech-disclosure">
+        <summary>Details & methodology</summary>
+        <div className="status-desc">
+          <span>Static information about the current API deployment version, code commit, and database catalog.</span>
+          <span><strong>Technical:</strong> Exposes the system environment variable metadata, active git SHA commit hash, and item count in the SQLite database.</span>
+          <span><strong>Example:</strong> Catalog Size of {info.movie_count != null ? info.movie_count.toLocaleString() : "75,253"} movies represents the total number of indexable items currently in the recommendation corpus.</span>
+        </div>
+      </details>
     </div>
   );
 }
@@ -315,13 +324,16 @@ function LiveTerminalLogs() {
     <div className="dashboard-card" style={{ gridColumn: "1 / -1" }}>
       <h3 className="dashboard-card-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <Activity size={16} /> Live MLOps Routing Feed
+          <Activity size={16} /> MLOps Routing Feed
         </span>
-        <span className="live-badge" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.75rem", background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)", color: "#10b981", padding: "2px 8px", borderRadius: "10px" }}>
-          <span className="live-dot" style={{ width: "6px", height: "6px", background: "#10b981", borderRadius: "50%", display: "inline-block" }}></span>
-          LIVE
+        <span className="live-badge" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.72rem", background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.3)", color: "#f59e0b", padding: "2px 8px", borderRadius: "10px" }}>
+          <span className="live-dot" style={{ width: "6px", height: "6px", background: "#f59e0b", borderRadius: "50%", display: "inline-block" }}></span>
+          SIMULATED PREVIEW
         </span>
       </h3>
+      <p style={{ margin: "0 0 10px 0", fontSize: "0.76rem", color: "var(--quiet)" }}>
+        Illustrative client-side log stream — not connected to live backend inference telemetry.
+      </p>
       <div
         ref={logContainerRef}
         style={{
@@ -559,10 +571,13 @@ function LakehouseDashboardInner() {
           </div>
         </div>
 
-        <div className="status-desc" style={{ marginTop: "16px" }}>
-          <span>Interactive pipeline map tracking movie ingestion quality stages. Click on any medallion node to load its corresponding schema contract.</span>
-          <span><strong>Technical:</strong> Spark pipeline processes raw JSON/CSVs (Bronze), cleanses types & validates contracts (Silver), and generates dense semantic representations (Gold).</span>
-        </div>
+        <details className="tech-disclosure">
+          <summary>Details & methodology</summary>
+          <div className="status-desc">
+            <span>Interactive pipeline map tracking movie ingestion quality stages. Click on any medallion node to load its corresponding schema contract.</span>
+            <span><strong>Technical:</strong> Spark pipeline processes raw JSON/CSVs (Bronze), cleanses types & validates contracts (Silver), and generates dense semantic representations (Gold).</span>
+          </div>
+        </details>
       </div>
 
       {/* 2. Interactive Schema Contracts Explorer */}
@@ -632,10 +647,13 @@ function LakehouseDashboardInner() {
             </table>
           </div>
         )}
-        <div className="status-desc" style={{ marginTop: "12px" }}>
-          <span>Strict schema checks matching defined data formats. Version: {contractData.version || 1} | Primary Key: {primaryKeys.join(", ") || "None"}.</span>
-          <span><strong>Technical:</strong> Ingestion pipelines parse these rules from local json schemas, blocking writes on nullability or type violations.</span>
-        </div>
+        <details className="tech-disclosure">
+          <summary>Details & methodology</summary>
+          <div className="status-desc">
+            <span>Strict schema checks matching defined data formats. Version: {contractData.version || 1} | Primary Key: {primaryKeys.join(", ") || "None"}.</span>
+            <span><strong>Technical:</strong> Ingestion pipelines parse these rules from local json schemas, blocking writes on nullability or type violations.</span>
+          </div>
+        </details>
       </div>
 
       {/* 3. SCD Type 2 Merge Diagnostics */}
@@ -683,10 +701,13 @@ function LakehouseDashboardInner() {
           </div>
         )}
 
-        <div className="status-desc" style={{ marginTop: "12px" }}>
-          <span>Diagnostics of <code>dim_movie_scd</code> historical record tracking.</span>
-          <span><strong>Technical:</strong> Expired matching keys (is_current = false) are preserved on record hash drift, appending updated rows dynamically.</span>
-        </div>
+        <details className="tech-disclosure">
+          <summary>Details & methodology</summary>
+          <div className="status-desc">
+            <span>Diagnostics of <code>dim_movie_scd</code> historical record tracking.</span>
+            <span><strong>Technical:</strong> Expired matching keys (is_current = false) are preserved on record hash drift, appending updated rows dynamically.</span>
+          </div>
+        </details>
       </div>
 
       {/* 4. Streaming Ingest Stats */}
@@ -717,10 +738,13 @@ function LakehouseDashboardInner() {
           </div>
         </div>
 
-        <div className="status-desc" style={{ marginTop: "12px" }}>
-          <span>Uptime statistics of continuous user behavior clicks & ratings queue buffering.</span>
-          <span><strong>Technical:</strong> Online learning coordinator consumes event streams asynchronously, performing mini-batch SGD weights updates.</span>
-        </div>
+        <details className="tech-disclosure">
+          <summary>Details & methodology</summary>
+          <div className="status-desc">
+            <span>Uptime statistics of continuous user behavior clicks & ratings queue buffering.</span>
+            <span><strong>Technical:</strong> Online learning coordinator consumes event streams asynchronously, performing mini-batch SGD weights updates.</span>
+          </div>
+        </details>
       </div>
     </>
   );
@@ -756,7 +780,15 @@ function DashboardInner() {
           Serving Tier
         </h3>
         {health.loading ? (
-          <Loader2 size={20} className="spin" aria-label="Loading serving tier" />
+          <div className="eval-loading-state">
+            <div className="eval-loading" role="status" aria-live="polite">
+              <Loader2 size={16} className="spin" aria-label="Loading serving tier" />
+              <span>Detecting serving profile…</span>
+            </div>
+            <div className="eval-skeleton-rows" aria-hidden="true">
+              <div className="eval-skeleton-bar short" />
+            </div>
+          </div>
         ) : health.error ? (
           <p className="dashboard-error" role="alert">{health.error}</p>
         ) : (
@@ -769,11 +801,14 @@ function DashboardInner() {
             )}
           </div>
         )}
-        <div className="status-desc" style={{ marginTop: "12px" }}>
-          <span>The current active performance tier selected for servicing recommendations.</span>
-          <span><strong>Technical:</strong> Automatically selected based on available system hardware (e.g. CPU threads, CUDA devices) and configured routing rules.</span>
-          <span><strong>Example:</strong> {health.data?.serving_tier === "tier1" ? "Tier 1 — Enterprise" : health.data?.serving_tier === "tier2" ? "Tier 2 — Professional" : "Tier 3 — Starter"} selection indicating active model-serving optimization is configured.</span>
-        </div>
+        <details className="tech-disclosure">
+          <summary>Details & methodology</summary>
+          <div className="status-desc">
+            <span>The current active performance tier selected for servicing recommendations.</span>
+            <span><strong>Technical:</strong> Automatically selected based on available system hardware (e.g. CPU threads, CUDA devices) and configured routing rules.</span>
+            <span><strong>Example:</strong> {health.data?.serving_tier === "tier1" ? "Tier 1 — Enterprise" : health.data?.serving_tier === "tier2" ? "Tier 2 — Professional" : "Tier 3 — Starter"} selection indicating active model-serving optimization is configured.</span>
+          </div>
+        </details>
       </div>
 
       {/* Hardware card */}
@@ -825,7 +860,7 @@ export function Dashboard() {
           <h2 id="dashboard-heading">System Dashboard</h2>
           <p className="dashboard-subtitle">Live hardware profile, serving tier, and SLO metrics.</p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div className="dashboard-header-controls">
           {/* Tab Selector */}
           <div className="dashboard-tabs" role="tablist">
             <button

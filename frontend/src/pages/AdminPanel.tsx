@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Settings } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Lock, RefreshCw, Settings } from "lucide-react";
 import { apiPost } from "../api";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -78,8 +78,16 @@ export function AdminPanel({ token }: { token: string | null }) {
   if (!token) {
     return (
       <section className="admin-shell" aria-labelledby="admin-heading">
-        <h2 id="admin-heading">Admin Panel</h2>
-        <p className="dashboard-error" role="alert">Admin access required.</p>
+        <div className="admin-gate-card">
+          <div className="admin-gate-icon" aria-hidden="true">
+            <Lock size={24} />
+          </div>
+          <h2 id="admin-heading">Admin Panel</h2>
+          <p className="admin-gate-alert" role="alert">Admin access required.</p>
+          <p className="admin-gate-note">
+            Sign in with an administrator session to manage ensemble weights and reload serving configuration.
+          </p>
+        </div>
       </section>
     );
   }

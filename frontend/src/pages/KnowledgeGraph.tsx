@@ -42,7 +42,19 @@ function NodeSidePanel({ movie, onClose }: { movie: Movie; onClose: () => void }
         <X size={16} aria-hidden="true" />
       </button>
       <div className="kg-panel-poster-container">
-        <img src={fullPosterUrl(movie.poster_path)} alt={`Poster for ${movie.title}`} className="kg-panel-poster" />
+        <img
+          src={fullPosterUrl(movie.poster_path)}
+          alt={`Poster for ${movie.title}`}
+          className="kg-panel-poster"
+          onError={(e) => {
+            const el = e.currentTarget;
+            if (!el.dataset.hasFallback) {
+              el.dataset.hasFallback = "true";
+              el.src =
+                "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 750' width='500' height='750'%3E%3Crect width='100%25' height='100%25' fill='%23121216'/%3E%3Ctext x='50%25' y='50%25' font-family='sans-serif' font-size='22' font-weight='700' fill='%2394a3b8' text-anchor='middle' letter-spacing='1.5'%3ENOVA CINEMA%3C/text%3E%3C/svg%3E";
+            }
+          }}
+        />
       </div>
       <h3 className="kg-panel-title">{movie.title}</h3>
 
@@ -180,13 +192,13 @@ function ForceGraph({
         ctx.moveTo(src.x, src.y);
         ctx.lineTo(tgt.x, tgt.y);
 
-        let strokeColor = "rgba(124,58,237,0.3)";
-        let lineWidth = 1.5;
+        let strokeColor = "rgba(255,255,255,0.2)";
+        let lineWidth = 1.4;
 
         if (currentHovered) {
           const isConnected = src.id === currentHovered.id || tgt.id === currentHovered.id;
-          strokeColor = isConnected ? "#ec4899" : "rgba(124,58,237,0.08)";
-          lineWidth = isConnected ? 2.5 : 1.0;
+          strokeColor = isConnected ? "#f5c518" : "rgba(255,255,255,0.06)";
+          lineWidth = isConnected ? 2.4 : 1.0;
         }
 
         ctx.strokeStyle = strokeColor;
@@ -244,9 +256,9 @@ function ForceGraph({
         // Draw circular border / background
         ctx.beginPath();
         ctx.arc(node.x, node.y, r, 0, 2 * Math.PI);
-        ctx.fillStyle = node.type === "seed" ? "rgba(124,58,237,0.9)" : "rgba(22,24,34,0.95)";
-        ctx.strokeStyle = node.type === "seed" ? "#7c3aed" : "rgba(255,255,255,0.18)";
-        ctx.lineWidth = node.type === "seed" ? 2.5 : 1.5;
+        ctx.fillStyle = node.type === "seed" ? "rgba(245,197,24,0.22)" : "rgba(22,24,34,0.95)";
+        ctx.strokeStyle = node.type === "seed" ? "#f5c518" : "rgba(255,255,255,0.2)";
+        ctx.lineWidth = node.type === "seed" ? 2.5 : 1.4;
         ctx.fill();
         ctx.stroke();
 
@@ -524,21 +536,22 @@ export function KnowledgeGraphPage({ titles }: { titles: MovieTitle[] }) {
                   type="button"
                   onClick={() => selectTitle(seed)}
                   style={{
-                    background: "rgba(124, 58, 237, 0.12)",
-                    border: "1px solid rgba(124, 58, 237, 0.35)",
+                    background: "rgba(255, 255, 255, 0.04)",
+                    border: "1px solid rgba(255, 255, 255, 0.14)",
                     borderRadius: "20px",
                     padding: "8px 16px",
-                    color: "#c4b5fd",
+                    color: "#e4e4e7",
                     fontSize: "0.82rem",
                     fontWeight: 600,
                     cursor: "pointer",
-                    display: "flex",
+                    display: "inline-flex",
                     alignItems: "center",
-                    gap: "6px",
+                    gap: "7px",
+                    lineHeight: 1,
                     transition: "all 0.2s ease",
                   }}
                 >
-                  <Film size={12} />
+                  <Film size={13} style={{ flexShrink: 0, color: "var(--cinema-gold)" }} />
                   <span>{seed.title}</span>
                 </button>
               ))}

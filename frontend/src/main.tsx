@@ -10,13 +10,16 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
   Clock3,
   Database,
   ExternalLink,
   Film,
+  Fingerprint,
   Gauge,
   Info,
   Loader2,
+  Orbit,
   Play,
   Plus,
   RefreshCw,
@@ -34,6 +37,8 @@ import {
   LogOut,
   Network,
   Volume2,
+  VolumeX,
+  Zap,
 } from "lucide-react";
 import {
   apiGet,
@@ -77,6 +82,15 @@ import {
   safeGetSessionStorage,
   safeSetSessionStorage,
 } from "./storage";
+import {
+  SPOTLIGHT_IDS,
+  personInitials,
+  resolveBackdropPath,
+  resolveBackdropUrl,
+  resolveCastList,
+  resolveFilmAccent,
+} from "./cinemaMeta";
+import { SpotlightPalette } from "./SpotlightPalette";
 const Dashboard = React.lazy(() => import("./pages/Dashboard").then(m => ({ default: m.Dashboard })));
 const KnowledgeGraphPage = React.lazy(() => import("./pages/KnowledgeGraph").then(m => ({ default: m.KnowledgeGraphPage })));
 const EvaluationPage = React.lazy(() => import("./pages/Evaluation").then(m => ({ default: m.EvaluationPage })));
@@ -157,7 +171,7 @@ export function pageToPath(targetPage: AppPage, searchMode?: SearchMode): string
 
 
 const FALLBACK_POSTER_SVG =
-  "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 750' width='500' height='750'%3E%3Crect width='100%25' height='100%25' fill='%23121216'/%3E%3Ccircle cx='250' cy='340' r='54' fill='%231e222d' stroke='%23334155' stroke-width='4'/%3E%3Cpolygon points='240,320 270,340 240,360' fill='%2364748b'/%3E%3Ctext x='50%25' y='440' font-family='sans-serif' font-size='22' font-weight='700' fill='%2394a3b8' text-anchor='middle' letter-spacing='1.5'%3ENULLA CINEMA%3C/text%3E%3Ctext x='50%25' y='475' font-family='sans-serif' font-size='14' font-weight='500' fill='%23475569' text-anchor='middle'%3EPoster Preview%3C/text%3E%3C/svg%3E";
+  "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 750' width='500' height='750'%3E%3Crect width='100%25' height='100%25' fill='%23121216'/%3E%3Ccircle cx='250' cy='340' r='54' fill='%231e222d' stroke='%23334155' stroke-width='4'/%3E%3Cpolygon points='240,320 270,340 240,360' fill='%2364748b'/%3E%3Ctext x='50%25' y='440' font-family='sans-serif' font-size='22' font-weight='700' fill='%2394a3b8' text-anchor='middle' letter-spacing='1.5'%3ENOVA CINEMA%3C/text%3E%3Ctext x='50%25' y='475' font-family='sans-serif' font-size='14' font-weight='500' fill='%23475569' text-anchor='middle'%3EPoster Preview%3C/text%3E%3C/svg%3E";
 
 function handlePosterError(e: React.SyntheticEvent<HTMLImageElement>) {
   const el = e.currentTarget;
@@ -171,12 +185,6 @@ function posterUrl(path?: string | null): string {
   if (!path) return FALLBACK_POSTER_SVG;
   if (path.startsWith("http")) return path;
   return `${imageBase}${path}`;
-}
-
-function backdropUrl(path?: string | null): string {
-  if (!path) return posterUrl(path);
-  if (path.startsWith("http")) return path;
-  return `https://image.tmdb.org/t/p/original${path}`;
 }
 
 function movieYear(movie: Movie): string {
@@ -1090,7 +1098,7 @@ const MoviePoster = React.memo(function MoviePoster({
       onPointerEnter={() => prefetchMovie(movie.id)}
       title={movie.title}
     >
-      <img src={posterUrl(movie.poster_path)} alt={movie.title} loading="lazy" />
+      <img src={posterUrl(movie.poster_path)} alt={movie.title} loading="lazy" onError={handlePosterError} />
     </button>
   );
 });
@@ -1256,7 +1264,7 @@ const MovieSpotlight = React.memo(function MovieSpotlight({
       style={{ "--poster-bg": `url(${posterUrl(movie.poster_path)})` } as React.CSSProperties}
     >
       <div className="poster-column">
-        <img className="detail-poster" src={posterUrl(movie.poster_path)} alt={movie.title} />
+        <img className="detail-poster" src={posterUrl(movie.poster_path)} alt={movie.title} onError={handlePosterError} />
         <div className="poster-stat">
           <Star size={16} fill="currentColor" />
           <span>{movieScore(movie)}</span>
@@ -1370,12 +1378,16 @@ function TrailerFrame({
   movie,
   initialTrailerKey,
   interactive = false,
+  heroMuted = true,
+  onPlaybackChange,
   onTrailerResolved,
   onNoTrailer,
 }: {
   movie: Movie;
   initialTrailerKey?: string | null;
   interactive?: boolean;
+  heroMuted?: boolean;
+  onPlaybackChange?: (playing: boolean) => void;
   onTrailerResolved?: (key: string) => void;
   onNoTrailer?: () => void;
 }) {
@@ -1386,9 +1398,79 @@ function TrailerFrame({
   );
   const [videoError, setVideoError] = React.useState(false);
   const [isCached, setIsCached] = React.useState<boolean | null>(false);
+  const [ytReady, setYtReady] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
+  const ytIframeRef = React.useRef<HTMLIFrameElement>(null);
   const [isMobile, setIsMobile] = React.useState(() => typeof window !== "undefined" ? window.innerWidth <= 768 : false);
   const [isTabVisible, setIsTabVisible] = React.useState(true);
+
+  const onPlaybackChangeRef = React.useRef(onPlaybackChange);
+  onPlaybackChangeRef.current = onPlaybackChange;
+
+  React.useEffect(() => {
+    setYtReady(false);
+    onPlaybackChangeRef.current?.(false);
+  }, [movie.id, trailerKey]);
+
+  React.useEffect(() => {
+    if (interactive || !ytReady) return;
+    const win = ytIframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(
+        JSON.stringify({ event: "command", func: heroMuted ? "mute" : "unMute", args: [] }),
+        "https://www.youtube-nocookie.com"
+      );
+    } catch {
+      /* ignore cross-origin postMessage errors */
+    }
+  }, [interactive, heroMuted, ytReady]);
+
+  React.useEffect(() => {
+    if (interactive || !trailerKey || typeof window === "undefined") return;
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== "https://www.youtube-nocookie.com" && event.origin !== "https://www.youtube.com") {
+        return;
+      }
+      if (ytIframeRef.current?.contentWindow && event.source !== ytIframeRef.current.contentWindow) {
+        return;
+      }
+      let payload: { event?: string; info?: number | { playerState?: number } } | null = null;
+      if (typeof event.data === "string") {
+        try {
+          payload = JSON.parse(event.data) as { event?: string; info?: number | { playerState?: number } };
+        } catch {
+          return;
+        }
+      } else if (event.data && typeof event.data === "object") {
+        payload = event.data as { event?: string; info?: number | { playerState?: number } };
+      }
+      if (!payload) return;
+      if (
+        (payload.event === "onStateChange" && payload.info === 1) ||
+        (payload.event === "infoDelivery" && typeof payload.info === "object" && payload.info?.playerState === 1)
+      ) {
+        setYtReady(true);
+        onPlaybackChangeRef.current?.(true);
+      }
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [interactive, trailerKey]);
+
+  const sendYtHandshake = React.useCallback(() => {
+    const win = ytIframeRef.current?.contentWindow;
+    if (!win || !trailerKey) return;
+    try {
+      win.postMessage(JSON.stringify({ event: "listening", id: trailerKey }), "https://www.youtube-nocookie.com");
+      win.postMessage(
+        JSON.stringify({ event: "command", func: "addEventListener", args: ["onStateChange"] }),
+        "https://www.youtube-nocookie.com"
+      );
+    } catch {
+      /* ignore cross-origin postMessage errors */
+    }
+  }, [trailerKey]);
 
   React.useEffect(() => {
     if (typeof document === "undefined") return;
@@ -1502,17 +1584,38 @@ function TrailerFrame({
   const backendUrl = currentBackend();
   const videoSrc = trailerKey ? `${backendUrl}/v1/videos/stream/${trailerKey}` : "";
 
+  const heroBackdrop = resolveBackdropUrl(movie);
+
   return (
-    <div className={`trailer-frame ${interactive ? "interactive-trailer" : ""}`} style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#05060b" }}>
+    <div className={`trailer-frame ${interactive ? "interactive-trailer" : ""}`} style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#050508" }}>
       {!isTabVisible ? (
         <>
-          <img src={backdropUrl(movie.poster_path)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <img src={heroBackdrop} alt="" onError={handlePosterError} className={interactive ? undefined : "ken-burns-bg"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 24%", display: "block" }} />
           <div className="trailer-overlay" />
         </>
       ) : trailerKey ? (
         interactive ? (
-          /* Interactive cinema player with controls and audio toggle */
-          <div style={{ position: "relative", width: "100%", height: "100%", background: "#000" }}>
+          /* Interactive cinema player with instant widescreen backdrop + controls and audio toggle */
+          <div style={{ position: "relative", width: "100%", height: "100%", background: "#050508" }}>
+            <img
+              src={heroBackdrop}
+              alt=""
+              onError={handlePosterError}
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center 24%",
+                display: "block",
+                opacity: 0.52,
+                transform: "scale(1.02)",
+                zIndex: 0,
+                pointerEvents: "none",
+              }}
+            />
             <iframe
               key={`interactive-${trailerKey}-${isMuted ? "muted" : "unmuted"}`}
               src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=1&modestbranding=1&rel=0&playsinline=1&enablejsapi=1`}
@@ -1542,9 +1645,9 @@ function TrailerFrame({
                   bottom: "14px",
                   right: "14px",
                   zIndex: 10,
-                  background: "rgba(15, 23, 42, 0.88)",
-                  color: "#38bdf8",
-                  border: "1px solid rgba(56, 189, 248, 0.3)",
+                  background: "rgba(9, 10, 16, 0.88)",
+                  color: "#fafafa",
+                  border: "1px solid rgba(255, 255, 255, 0.24)",
                   borderRadius: "20px",
                   padding: "6px 14px",
                   fontSize: "0.8rem",
@@ -1564,15 +1667,35 @@ function TrailerFrame({
             )}
           </div>
         ) : isMobile ? (
-          /* Mobile: YouTube iframe embed scaled to hide player chrome */
-          <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#000", pointerEvents: "none" }}>
+          /* Mobile: instant widescreen backdrop beneath scaled YouTube iframe embed */
+          <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#050508", pointerEvents: "none" }}>
+            <img
+              src={heroBackdrop}
+              alt=""
+              onError={handlePosterError}
+              aria-hidden="true"
+              className="ken-burns-bg"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center 24%",
+                display: "block",
+                zIndex: 0,
+                pointerEvents: "none",
+              }}
+            />
             <iframe
+              ref={ytIframeRef}
               key={`billboard-mobile-yt-${trailerKey}`}
-              src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${trailerKey}`}
+              src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${trailerKey}&enablejsapi=1`}
               title={`${movie.title} Trailer`}
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
+              onLoad={sendYtHandshake}
               style={{
                 position: "absolute",
                 top: "-12%",
@@ -1582,22 +1705,44 @@ function TrailerFrame({
                 display: "block",
                 border: "none",
                 zIndex: 1,
+                opacity: ytReady ? 1 : 0,
+                transition: "opacity 0.65s ease",
                 pointerEvents: "none",
               }}
             />
             <div className="trailer-overlay" />
           </div>
         ) : (
-          /* Desktop: cached video first, YouTube iframe fallback */
+          /* Desktop: instant widescreen backdrop beneath cached video or YouTube iframe fallback */
           (!isCached || videoError) ? (
-            <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#000", pointerEvents: "none" }}>
+            <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#050508", pointerEvents: "none" }}>
+              <img
+                src={heroBackdrop}
+                alt=""
+                onError={handlePosterError}
+                aria-hidden="true"
+                className="ken-burns-bg"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "center 24%",
+                  display: "block",
+                  zIndex: 0,
+                  pointerEvents: "none",
+                }}
+              />
               <iframe
+                ref={ytIframeRef}
                 key={`billboard-yt-${trailerKey}`}
-                src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${trailerKey}`}
+                src={`https://www.youtube-nocookie.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${trailerKey}&enablejsapi=1`}
                 title={`${movie.title} Trailer`}
                 frameBorder="0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
+                onLoad={sendYtHandshake}
                 style={{
                   position: "absolute",
                   top: "-12%",
@@ -1607,6 +1752,8 @@ function TrailerFrame({
                   display: "block",
                   border: "none",
                   zIndex: 1,
+                  opacity: ytReady ? 1 : 0,
+                  transition: "opacity 0.65s ease",
                   pointerEvents: "none",
                 }}
               />
@@ -1618,21 +1765,24 @@ function TrailerFrame({
                 ref={videoRef}
                 src={videoSrc}
                 autoPlay
-                muted
+                muted={heroMuted}
                 loop
                 playsInline
-                poster={backdropUrl(movie.poster_path)}
+                poster={heroBackdrop}
+                onPlay={() => onPlaybackChangeRef.current?.(true)}
                 onError={() => setVideoError(true)}
                 style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }}
-              />
+              >
+                <track kind="captions" label="No captions available" />
+              </video>
               <div className="trailer-overlay" />
             </>
           )
         )
       ) : (
-        /* No trailer key — static poster */
+        /* No trailer key — static widescreen backdrop */
         <>
-          <img src={backdropUrl(movie.poster_path)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          <img src={heroBackdrop} alt="" onError={handlePosterError} className={interactive ? undefined : "ken-burns-bg"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 24%", display: "block" }} />
           <div className="trailer-overlay" />
         </>
       )}
@@ -1698,6 +1848,8 @@ export const MovieDialog = React.memo(function MovieDialog({
   onFeedback,
   onRating,
   onWatchlistToggle,
+  relatedMovies,
+  onSelectMovie,
 }: {
   movie: Movie;
   onClose: () => void;
@@ -1705,14 +1857,43 @@ export const MovieDialog = React.memo(function MovieDialog({
   onFeedback?: (movie: Movie, value: "positive" | "negative") => void;
   onRating?: (movie: Movie, stars: number) => void;
   onWatchlistToggle?: (movie: Movie, added: boolean) => void;
+  relatedMovies?: Movie[];
+  onSelectMovie?: (movie: Movie) => void;
 }) {
   const director = directorLabel(movie);
-  const cast = movie.cast || "";
-  const genreList = Array.isArray(movie.genres)
-    ? movie.genres.map((g) => String(g).trim()).filter(Boolean)
-    : typeof movie.genres === "string"
-      ? movie.genres.split(/[,|]/).map((g) => g.trim()).filter(Boolean)
-      : [];
+  const castMembers = React.useMemo(() => resolveCastList(movie), [movie]);
+  const filmAccentRgb = resolveFilmAccent(movie.id);
+  const genreList = React.useMemo(
+    () =>
+      Array.isArray(movie.genres)
+        ? movie.genres.map((g) => String(g).trim()).filter(Boolean)
+        : typeof movie.genres === "string"
+          ? movie.genres.split(/[,|]/).map((g) => g.trim()).filter(Boolean)
+          : [],
+    [movie.genres]
+  );
+  const relatedList = React.useMemo(() => {
+    if (!relatedMovies || relatedMovies.length === 0) return [];
+    const currentGenres = new Set(genreList.map((g) => g.toLowerCase()));
+    return relatedMovies
+      .filter((candidate) => candidate.id !== movie.id)
+      .map((candidate) => {
+        const gText = Array.isArray(candidate.genres)
+          ? candidate.genres.join(",")
+          : typeof candidate.genres === "string"
+            ? candidate.genres
+            : "";
+        const overlap = gText
+          .split(/[,|]/)
+          .map((g) => g.trim().toLowerCase())
+          .filter((g) => currentGenres.has(g)).length;
+        const score = overlap * 10 + (Number(candidate.vote_average) || 0);
+        return { candidate, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6)
+      .map((entry) => entry.candidate);
+  }, [relatedMovies, movie.id, genreList]);
   const runtime = movie.runtime ? `${movie.runtime} min` : "";
   const overview = movie.overview || "No overview is available for this title.";
   const explanation = movie.explanation_text || movieReasons(movie).join(" | ");
@@ -1737,6 +1918,15 @@ export const MovieDialog = React.memo(function MovieDialog({
   );
 
   React.useEffect(() => {
+    setUserRating(0);
+    setHoverRating(0);
+    try {
+      const raw = safeGetLocalStorage(WATCHLIST_STORAGE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      setInWatchlist(Array.isArray(list) && list.some((m: { id?: number }) => m.id === movie.id));
+    } catch {
+      setInWatchlist(false);
+    }
     const initialKey = movie.trailer_key || KNOWN_TRAILERS[movie.id] || null;
     setCurrentTrailerKey(initialKey);
     if (!initialKey) {
@@ -1751,7 +1941,14 @@ export const MovieDialog = React.memo(function MovieDialog({
   }, [movie.id, movie.trailer_key]);
 
   const dialogRef = React.useRef<HTMLElement>(null);
+  const contentRef = React.useRef<HTMLDivElement>(null);
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
+
+  React.useEffect(() => {
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
+  }, [movie.id]);
 
   const showToast = React.useCallback((msg: string) => {
     setToast(msg);
@@ -1790,24 +1987,37 @@ export const MovieDialog = React.memo(function MovieDialog({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="dialog-glow-aura" style={{ '--movie-backdrop': `url(${backdropUrl(movie.poster_path)})` } as React.CSSProperties} />
+      <div className="dialog-glow-aura" style={{ '--movie-backdrop': `url(${resolveBackdropUrl(movie)})`, '--hero-accent-rgb': filmAccentRgb } as React.CSSProperties} />
 
-      <section ref={dialogRef} className="movie-dialog" role="dialog" aria-modal="true" aria-label={`${movie.title} details`}>
+      <section
+        ref={dialogRef}
+        className="movie-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${movie.title} details`}
+        style={{ '--hero-accent-rgb': filmAccentRgb } as React.CSSProperties}
+      >
         <div className="mobile-sheet-handle" style={{ width: "36px", height: "5px", background: "rgba(255, 255, 255, 0.15)", borderRadius: "10px", margin: "12px auto 0 auto", display: "none" }} />
-        <button className="dialog-close" type="button" aria-label="Close movie details" onClick={onClose}>
-          <X size={20} />
-        </button>
-
-        <div className="dialog-media">
-          <TrailerFrame
-            movie={movie}
-            initialTrailerKey={currentTrailerKey}
-            interactive={true}
-            onTrailerResolved={setCurrentTrailerKey}
-          />
+        <div className="dialog-topbar">
+          <div className="dialog-topbar-meta">
+            <span className="dialog-topbar-badge">NOW SHOWING</span>
+            <span className="dialog-topbar-title">{movieYear(movie)} · {compactGenres(movie.genres)}</span>
+          </div>
+          <button className="dialog-close" type="button" aria-label="Close movie details" onClick={onClose}>
+            <X size={18} />
+          </button>
         </div>
 
-        <div className="dialog-content">
+        <div className="dialog-content" ref={contentRef}>
+          <div className="dialog-media">
+            <TrailerFrame
+              movie={movie}
+              initialTrailerKey={currentTrailerKey}
+              interactive={true}
+              onTrailerResolved={setCurrentTrailerKey}
+            />
+          </div>
+
           <div className="dialog-grid">
             <div className="dialog-main">
               <div className="dialog-title-row">
@@ -1845,33 +2055,38 @@ export const MovieDialog = React.memo(function MovieDialog({
               </p>
 
               {explanation && (
-                <div className="dialog-vibe-card" style={{ marginTop: "16px", padding: "14px 18px", borderRadius: "12px", background: "rgba(255, 255, 255, 0.04)", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
-                  <div className="vibe-header" style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
-                    <Sparkles size={14} style={{ color: "var(--cyan)" }} />
-                    <span style={{ fontSize: "0.8rem", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--cyan)" }}>
-                      Why You&apos;ll Love This
-                    </span>
+                <div className="dialog-vibe-card">
+                  <div className="vibe-header">
+                    <Sparkles size={14} aria-hidden="true" />
+                    <span>Why You&apos;ll Love This</span>
                   </div>
-                  <p className="vibe-text" style={{ margin: 0, fontSize: "0.88rem", color: "#e2e8f0", lineHeight: 1.5 }}>
-                    {explanation}
-                  </p>
+                  <p className="vibe-text">{explanation}</p>
                 </div>
               )}
 
-              {(director || cast) && (
-                <div style={{ marginTop: "18px", paddingTop: "14px", borderTop: "1px solid rgba(255, 255, 255, 0.08)", display: "flex", flexDirection: "column", gap: "8px", fontSize: "0.85rem" }}>
-                  {director && (
-                    <div>
-                      <span style={{ color: "var(--muted)", marginRight: "8px" }}>Director</span>
-                      <strong style={{ color: "#fff" }}>{director}</strong>
-                    </div>
-                  )}
-                  {cast && (
-                    <div>
-                      <span style={{ color: "var(--muted)", marginRight: "8px" }}>Starring</span>
-                      <span style={{ color: "#cbd5e1" }}>{cast}</span>
-                    </div>
-                  )}
+              {(director || castMembers.length > 0) && (
+                <div className="dialog-credits-section" aria-label="Cast and crew">
+                  <h3 className="dialog-section-label">Cast &amp; Crew</h3>
+                  <div className="cast-strip">
+                    {director && (
+                      <div className="cast-chip director">
+                        <span className="cast-avatar" aria-hidden="true">{personInitials(director)}</span>
+                        <span className="cast-copy">
+                          <strong>{director}</strong>
+                          <small>Director</small>
+                        </span>
+                      </div>
+                    )}
+                    {castMembers.map((member) => (
+                      <div key={member} className="cast-chip">
+                        <span className="cast-avatar" aria-hidden="true">{personInitials(member)}</span>
+                        <span className="cast-copy">
+                          <strong>{member}</strong>
+                          <small>Cast</small>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -2010,6 +2225,44 @@ export const MovieDialog = React.memo(function MovieDialog({
               </div>
             </div>
           </div>
+
+          {relatedList.length > 0 && onSelectMovie && (
+            <div className="dialog-related-section" aria-label="More like this">
+              <div className="dialog-related-header">
+                <h3>More Like This</h3>
+                <span>Shared genres &amp; acclaim</span>
+              </div>
+              <div className="dialog-related-grid">
+                {relatedList.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="dialog-related-card"
+                    onClick={() => onSelectMovie(item)}
+                  >
+                    <div className="dialog-related-poster-wrap">
+                      <img
+                        src={posterUrl(item.poster_path)}
+                        alt={item.title}
+                        loading="lazy"
+                        onError={handlePosterError}
+                      />
+                      <span className="dialog-related-play" aria-hidden="true">
+                        <Play size={12} fill="currentColor" />
+                      </span>
+                    </div>
+                    <strong className="dialog-related-title">{item.title}</strong>
+                    <span className="dialog-related-meta">
+                      <span>{movieYear(item)}</span>
+                      {movieScore(item) !== "NR" && (
+                        <span className="card-caption-score">★ {movieScore(item)}</span>
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {toast && (
@@ -2098,6 +2351,53 @@ function CinematicRow({
         )}
         <div className="carousel-track" ref={rowRef}>
           {movies.map((movie, index) => {
+            if (isTop10) {
+              return (
+                <div
+                  key={`${title}-${movie.id}-${index}`}
+                  className="top10-card-container"
+                >
+                  <button
+                    type="button"
+                    className="top10-movie-card"
+                    onClick={() => onOpenMovie(movie)}
+                    onPointerEnter={() => prefetchMovie(movie.id)}
+                    onMouseEnter={() => onHoverMovie?.(movie.id)}
+                    onFocus={() => onHoverMovie?.(movie.id)}
+                    title={`#${index + 1} ${movie.title} (${movieYear(movie)})`}
+                  >
+                    <span className="top10-rank-numeral" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <div className="top10-poster-col">
+                      <div className="vault-poster-wrap">
+                        <img
+                          src={posterUrl(movie.poster_path)}
+                          alt={movie.title}
+                          loading="lazy"
+                          className="card-poster"
+                          onError={handlePosterError}
+                        />
+                        <div className="card-overlay-gradient" />
+                        <div className="card-quick-badge">
+                          <Play size={12} fill="currentColor" />
+                        </div>
+                      </div>
+                      <div className="card-caption">
+                        <span className="card-caption-title">{movie.title}</span>
+                        <div className="card-caption-meta">
+                          <span className="card-caption-info">{movieYear(movie)}</span>
+                          {movieScore(movie) !== "NR" && (
+                            <span className="card-caption-score">★ {movieScore(movie)}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              );
+            }
+
             if (effectiveVariant === "vault") {
               return (
                 <div
@@ -2129,8 +2429,10 @@ function CinematicRow({
                     <div className="card-caption">
                       <span className="card-caption-title">{movie.title}</span>
                       <div className="card-caption-meta">
-                        <span>{movieYear(movie)}</span>
-                        {directorLabel(movie) && <span>• {directorLabel(movie)}</span>}
+                        <span className="card-caption-info">
+                          {movieYear(movie)}
+                          {directorLabel(movie) ? ` • ${directorLabel(movie)}` : ""}
+                        </span>
                         {movieScore(movie) !== "NR" && (
                           <span className="card-caption-score">★ {movieScore(movie)}</span>
                         )}
@@ -2142,6 +2444,7 @@ function CinematicRow({
             }
 
             if (effectiveVariant === "anamorphic") {
+              const hasLandscape = Boolean(resolveBackdropPath(movie));
               return (
                 <div
                   key={`${title}-${movie.id}-${index}`}
@@ -2157,13 +2460,32 @@ function CinematicRow({
                     title={`${movie.title} (${movieYear(movie)}) - Watch Trailer`}
                   >
                     <div className="anamorphic-frame-wrap">
-                      <img
-                        src={backdropUrl(movie.poster_path)}
-                        alt={movie.title}
-                        loading="lazy"
-                        className="anamorphic-frame-img"
-                        onError={handlePosterError}
-                      />
+                      {hasLandscape ? (
+                        <img
+                          src={resolveBackdropUrl(movie)}
+                          alt={movie.title}
+                          loading="lazy"
+                          className="anamorphic-frame-img"
+                          onError={handlePosterError}
+                        />
+                      ) : (
+                        <>
+                          <img
+                            src={posterUrl(movie.poster_path)}
+                            alt=""
+                            aria-hidden="true"
+                            className="anamorphic-blur-bg"
+                            onError={handlePosterError}
+                          />
+                          <img
+                            src={posterUrl(movie.poster_path)}
+                            alt={movie.title}
+                            loading="lazy"
+                            className="anamorphic-poster-inset"
+                            onError={handlePosterError}
+                          />
+                        </>
+                      )}
                       <div className="card-overlay-gradient" />
                       <div className="card-quick-badge">
                         <Play size={12} fill="currentColor" />
@@ -2172,9 +2494,11 @@ function CinematicRow({
                     <div className="card-caption">
                       <span className="card-caption-title">{movie.title}</span>
                       <div className="card-caption-meta">
-                        <span>{movieYear(movie)}</span>
-                        {movie.runtime ? <span>• {movie.runtime}m</span> : null}
-                        {directorLabel(movie) && <span>• {directorLabel(movie)}</span>}
+                        <span className="card-caption-info">
+                          {movieYear(movie)}
+                          {movie.runtime ? ` • ${movie.runtime}m` : ""}
+                          {directorLabel(movie) ? ` • ${directorLabel(movie)}` : ""}
+                        </span>
                         {movieScore(movie) !== "NR" && (
                           <span className="card-caption-score">★ {movieScore(movie)}</span>
                         )}
@@ -2215,7 +2539,7 @@ function CinematicRow({
                   <div className="card-caption">
                     <span className="card-caption-title">{movie.title}</span>
                     <div className="card-caption-meta">
-                      <span>{movieYear(movie)}</span>
+                      <span className="card-caption-info">{movieYear(movie)}</span>
                       {movieScore(movie) !== "NR" && (
                         <span className="card-caption-score">★ {movieScore(movie)}</span>
                       )}
@@ -2246,17 +2570,17 @@ type MoodId = "all" | "action" | "scifi" | "crime" | "animation" | "drama";
 interface MoodOption {
   id: MoodId;
   label: string;
-  icon: string;
+  icon: React.ReactNode;
   flagshipTitle: string;
 }
 
 const MOOD_FILTERS: MoodOption[] = [
-  { id: "all", label: "All Movies", icon: "✦", flagshipTitle: "Dune: Part Two" },
-  { id: "action", label: "Action & Thrillers", icon: "⚡", flagshipTitle: "The Dark Knight" },
-  { id: "scifi", label: "Sci-Fi & Mind-Benders", icon: "🌌", flagshipTitle: "Interstellar" },
-  { id: "crime", label: "Crime & Mystery", icon: "🩸", flagshipTitle: "The Godfather" },
-  { id: "animation", label: "Animation & Family", icon: "✨", flagshipTitle: "Spider-Man: Across the Spider-Verse" },
-  { id: "drama", label: "Dramas & Epics", icon: "⏳", flagshipTitle: "The Shawshank Redemption" },
+  { id: "all", label: "All Films", icon: <Sparkles size={14} aria-hidden="true" />, flagshipTitle: "Dune: Part Two" },
+  { id: "action", label: "Action & Thrillers", icon: <Zap size={14} aria-hidden="true" />, flagshipTitle: "The Dark Knight" },
+  { id: "scifi", label: "Sci-Fi & Mind-Benders", icon: <Orbit size={14} aria-hidden="true" />, flagshipTitle: "Interstellar" },
+  { id: "crime", label: "Crime & Mystery", icon: <Fingerprint size={14} aria-hidden="true" />, flagshipTitle: "The Godfather" },
+  { id: "animation", label: "Animation & Family", icon: <Clapperboard size={14} aria-hidden="true" />, flagshipTitle: "Spider-Man: Into the Spider-Verse" },
+  { id: "drama", label: "Dramas & Epics", icon: <Clock3 size={14} aria-hidden="true" />, flagshipTitle: "The Shawshank Redemption" },
 ];
 
 const HomePage = React.memo(function HomePage({
@@ -2310,14 +2634,50 @@ const HomePage = React.memo(function HomePage({
 
   const handleTrailerResolved = React.useCallback((key: string) => {
     if (hero) {
-      if (!hero.trailer_key) {
-        hero.trailer_key = key;
-      }
       onTrailerResolved?.(hero.id, key);
     }
   }, [hero, onTrailerResolved]);
 
   const [activeMood, setActiveMood] = React.useState<MoodId>("all");
+  const [heroMuted, setHeroMuted] = React.useState(true);
+  const [heroHovered, setHeroHovered] = React.useState(false);
+  const [heroTrailerPlaying, setHeroTrailerPlaying] = React.useState(false);
+
+  const spotlightIndices = React.useMemo(() => {
+    const picked: number[] = [];
+    for (const id of SPOTLIGHT_IDS) {
+      const idx = movies.findIndex((m) => m.id === id);
+      if (idx >= 0 && !picked.includes(idx)) picked.push(idx);
+    }
+    if (picked.length < 5) {
+      movies.forEach((m, idx) => {
+        if (picked.length < 6 && !picked.includes(idx) && resolveBackdropPath(m)) {
+          picked.push(idx);
+        }
+      });
+    }
+    return picked.length > 0 ? picked : movies.length > 0 ? [0] : [];
+  }, [movies]);
+
+  const activeSpotlightPos = spotlightIndices.indexOf(heroIndex);
+  const heroAccentRgb = resolveFilmAccent(hero?.id);
+
+  const stepSpotlight = React.useCallback((delta: number) => {
+    if (spotlightIndices.length <= 1) return;
+    const currentPos = spotlightIndices.indexOf(heroIndex);
+    const nextPos = currentPos >= 0
+      ? (currentPos + delta + spotlightIndices.length) % spotlightIndices.length
+      : 0;
+    onHeroIndex(spotlightIndices[nextPos]);
+  }, [spotlightIndices, heroIndex, onHeroIndex]);
+
+  React.useEffect(() => {
+    if (heroHovered || heroTrailerPlaying || spotlightIndices.length <= 1) return;
+    const timer = window.setTimeout(() => {
+      stepSpotlight(1);
+    }, 9000);
+    return () => window.clearTimeout(timer);
+  }, [heroIndex, heroHovered, heroTrailerPlaying, spotlightIndices.length, stepSpotlight]);
 
   // Watchlist state for billboard button
   const [isHeroInWatchlist, setIsHeroInWatchlist] = React.useState(false);
@@ -2421,63 +2781,138 @@ const HomePage = React.memo(function HomePage({
   }, [movies]);
 
   return (
-    <main className="home-shell full-width-layout">
+    <main
+      className="home-shell full-width-layout cinema-stage-shell"
+      style={{ "--hero-accent-rgb": heroAccentRgb } as React.CSSProperties}
+    >
       {hero ? (
         <div className="home-showcase full-width">
-          {/* Widescreen Hero Billboard */}
-          <section className="billboard-container">
+          {/* Full-Bleed Edge-to-Edge Spotlight Hero */}
+          <section
+            className="billboard-container hero-stage-fullbleed"
+            aria-label="Featured film spotlight"
+            onMouseEnter={() => setHeroHovered(true)}
+            onMouseLeave={() => setHeroHovered(false)}
+          >
             <div className="billboard-video">
               <TrailerFrame
                 movie={hero}
+                heroMuted={heroMuted}
+                onPlaybackChange={setHeroTrailerPlaying}
                 onNoTrailer={handleNoTrailer}
                 onTrailerResolved={handleTrailerResolved}
               />
             </div>
-            <div className="billboard-info">
-              <div className="bb-tagline-badge">FEATURED PRESENTATION</div>
-              <h2 className="bb-title">{hero.title}</h2>
-              <div className="bb-meta">
-                {movieScore(hero) !== "NR" && (
-                  <span className="bb-rating-pill">★ {movieScore(hero)}</span>
-                )}
-                <span className="bb-year">{movieYear(hero)}</span>
-                {hero.runtime && <span className="bb-runtime">{hero.runtime} min</span>}
-                <span className="bb-genres">{compactGenres(hero.genres)}</span>
-              </div>
-              <p className="bb-overview">{heroOverview}</p>
-              <div className="bb-credits">
-                {directorLabel(hero) && (
-                  <span>
-                    Directed by <strong>{directorLabel(hero)}</strong>
+            <div className="cinema-grain" aria-hidden="true" />
+            <div className="hero-stage-inner">
+              <div className="billboard-info">
+                <div className="bb-eyebrow-row">
+                  <span className="bb-tagline-badge">
+                    <Sparkles size={11} aria-hidden="true" />
+                    <span>FEATURED SPOTLIGHT</span>
                   </span>
+                  {activeSpotlightPos >= 0 && (
+                    <span className="bb-spotlight-counter">
+                      0{activeSpotlightPos + 1} / 0{spotlightIndices.length}
+                    </span>
+                  )}
+                </div>
+                <h1 className="bb-title">{hero.title}</h1>
+                <div className="bb-meta">
+                  {movieScore(hero) !== "NR" && (
+                    <span className="bb-rating-pill">★ {movieScore(hero)}</span>
+                  )}
+                  <span className="bb-year">{movieYear(hero)}</span>
+                  {hero.runtime && <span className="bb-runtime">{hero.runtime} MIN</span>}
+                  <span className="bb-genres">{compactGenres(hero.genres)}</span>
+                </div>
+                <p className="bb-overview">{heroOverview}</p>
+                {directorLabel(hero) && (
+                  <div className="bb-credits">
+                    <span>
+                      Directed by <strong>{directorLabel(hero)}</strong>
+                    </span>
+                  </div>
                 )}
+                <div className="billboard-actions">
+                  <button
+                    className="bb-play-btn"
+                    type="button"
+                    onClick={() => onOpenMovie(hero)}
+                  >
+                    <Play size={18} fill="currentColor" />
+                    <span>Watch Trailer</span>
+                  </button>
+                  <button
+                    className={`bb-list-btn ${isHeroInWatchlist ? "in-list" : ""}`}
+                    type="button"
+                    onClick={handleToggleWatchlist}
+                  >
+                    {isHeroInWatchlist ? <Check size={18} /> : <Plus size={18} />}
+                    <span>{isHeroInWatchlist ? "In My List" : "My List"}</span>
+                  </button>
+                  <button
+                    className="bb-info-btn"
+                    type="button"
+                    onClick={() => onOpenMovie(hero)}
+                  >
+                    <Info size={18} />
+                    <span>More Info</span>
+                  </button>
+                  <button
+                    className="bb-mute-btn"
+                    type="button"
+                    onClick={() => setHeroMuted((m) => !m)}
+                    aria-label={heroMuted ? "Unmute spotlight trailer" : "Mute spotlight trailer"}
+                    title={heroMuted ? "Unmute" : "Mute"}
+                  >
+                    {heroMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+                  </button>
+                </div>
               </div>
-              <div className="billboard-actions">
-                <button
-                  className="bb-play-btn"
-                  type="button"
-                  onClick={() => onOpenMovie(hero)}
-                >
-                  <Play size={18} fill="currentColor" />
-                  <span>Watch Trailer</span>
-                </button>
-                <button
-                  className={`bb-list-btn ${isHeroInWatchlist ? "in-list" : ""}`}
-                  type="button"
-                  onClick={handleToggleWatchlist}
-                >
-                  {isHeroInWatchlist ? <Check size={18} /> : <Plus size={18} />}
-                  <span>{isHeroInWatchlist ? "In My List" : "My List"}</span>
-                </button>
-                <button
-                  className="bb-info-btn"
-                  type="button"
-                  onClick={() => onOpenMovie(hero)}
-                >
-                  <Info size={18} />
-                  <span>More Info</span>
-                </button>
-              </div>
+
+              {spotlightIndices.length > 1 && (
+                <div className="spotlight-controls" aria-label="Spotlight carousel controls">
+                  <div className="spotlight-pips" role="tablist" aria-label="Featured films">
+                    {spotlightIndices.map((idx, pos) => {
+                      const item = movies[idx];
+                      const isActive = idx === heroIndex;
+                      return (
+                        <button
+                          key={item?.id ?? idx}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          aria-label={`Spotlight ${pos + 1}: ${item?.title || "Film"}`}
+                          title={item?.title}
+                          className={`spotlight-pip ${isActive ? "active" : ""} ${heroHovered || heroTrailerPlaying ? "paused" : ""}`}
+                          onClick={() => onHeroIndex(idx)}
+                        >
+                          <span className="spotlight-pip-fill" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="spotlight-arrows">
+                    <button
+                      type="button"
+                      className="spotlight-arrow-btn"
+                      aria-label="Previous featured film"
+                      onClick={() => stepSpotlight(-1)}
+                    >
+                      <ChevronLeft size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="spotlight-arrow-btn"
+                      aria-label="Next featured film"
+                      onClick={() => stepSpotlight(1)}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
@@ -2705,12 +3140,13 @@ const HomePage = React.memo(function HomePage({
 
             {activeMood === "all" && (
               <>
-                {/* All-Time Masterpieces */}
+                {/* Top 10 Today */}
                 <CinematicRow
-                  title="All-Time Masterpieces"
-                  subtitle="Highest-rated films celebrated by audiences and critics worldwide"
+                  title="Top 10 in the Vault"
+                  subtitle="Highest-rated landmarks ranked by critical acclaim and audience pull"
                   movies={vaultMovies}
                   variant="vault"
+                  isTop10
                   onOpenMovie={onOpenMovie}
                   onHoverMovie={onHoverMovie}
                 />
@@ -2866,6 +3302,7 @@ function App() {
   const [username, setUsername] = React.useState<string | null>(() => safeGetLocalStorage("nova_username"));
   const [page, setPage] = React.useState<AppPage>(() => typeof window !== "undefined" ? getPageFromPath(window.location.pathname) : "home");
   const [showAuthModal, setShowAuthModal] = React.useState(false);
+  const [showPalette, setShowPalette] = React.useState(false);
   const [titles, setTitles] = React.useState<MovieTitle[]>([]);
   const [titleQuery, setTitleQuery] = React.useState("");
   const [mode, setMode] = React.useState<SearchMode>("title");
@@ -2895,9 +3332,24 @@ function App() {
   const [homeMovies, setHomeMovies] = React.useState<Movie[]>(() => loadCachedShowcaseMovies());
   const [homeHeroIndex, setHomeHeroIndex] = React.useState(() => {
     const cached = loadCachedShowcaseMovies();
+    for (const id of SPOTLIGHT_IDS) {
+      const idx = cached.findIndex((m) => m.id === id);
+      if (idx >= 0) return idx;
+    }
     const idx = cached.findIndex((m) => Boolean(m.trailer_key || KNOWN_TRAILERS[m.id]));
     return idx >= 0 ? idx : 0;
   });
+
+  React.useEffect(() => {
+    function handleSpotlightShortcut(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setShowPalette((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", handleSpotlightShortcut);
+    return () => window.removeEventListener("keydown", handleSpotlightShortcut);
+  }, []);
   const [homeLoading, setHomeLoading] = React.useState(false);
   const [homeError, setHomeError] = React.useState("");
   const [forYouMovies, setForYouMovies] = React.useState<Movie[]>([]);
@@ -3853,6 +4305,8 @@ function App() {
                                   <img
                                     src={posterUrl(movie.poster_path)}
                                     alt={movie.title}
+                                    loading="lazy"
+                                    onError={handlePosterError}
                                     style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "10px" }}
                                   />
                                   <div style={{ display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden" }}>
@@ -3951,7 +4405,7 @@ function App() {
                   <button
                     className="sheet-link-btn"
                     type="button"
-                    onClick={() => { setPage("profile"); setShowMoreDrawer(false); }}
+                    onClick={() => { navigateTo("profile"); setShowMoreDrawer(false); }}
                   >
                     <User size={18} />
                     <span>My Profile</span>
@@ -3960,7 +4414,7 @@ function App() {
                 <button
                   className="sheet-link-btn"
                   type="button"
-                  onClick={() => { setPage("dashboard"); setShowMoreDrawer(false); }}
+                  onClick={() => { navigateTo("dashboard"); setShowMoreDrawer(false); }}
                 >
                   <Activity size={18} />
                   <span>System Dashboard</span>
@@ -3969,7 +4423,7 @@ function App() {
                   <button
                     className="sheet-link-btn"
                     type="button"
-                    onClick={() => { setPage("admin"); setShowMoreDrawer(false); }}
+                    onClick={() => { navigateTo("admin"); setShowMoreDrawer(false); }}
                   >
                     <Server size={18} />
                     <span>Admin Panel</span>
@@ -3978,7 +4432,7 @@ function App() {
                 <button
                   className="sheet-link-btn"
                   type="button"
-                  onClick={() => { setPage("status"); setShowMoreDrawer(false); }}
+                  onClick={() => { navigateTo("status"); setShowMoreDrawer(false); }}
                 >
                   <Database size={18} />
                   <span>System Status</span>
@@ -4025,7 +4479,7 @@ function App() {
                     className="sheet-link-btn"
                     type="button"
                     onClick={() => { setShowAuthModal(true); setShowMoreDrawer(false); }}
-                    style={{ background: "var(--accent)" }}
+                    style={{ background: "var(--accent)", color: "var(--accent-ink)", fontWeight: 700 }}
                   >
                     <User size={18} />
                     <span>Sign In</span>
@@ -4043,6 +4497,8 @@ function App() {
             onFeedback={recordFeedback}
             onRating={recordRating}
             onWatchlistToggle={handleWatchlistToggle}
+            relatedMovies={homeMovies}
+            onSelectMovie={setDialogMovie}
             onClose={() => setDialogMovie(null)}
           />
         )}
@@ -4104,14 +4560,15 @@ function App() {
               {mode === "semantic" ? <Sparkles size={14} className="mode-icon-semantic" /> : <Search size={14} />}
               <input
                 type="text"
-                placeholder={mode === "title" ? "Search movies..." : "Search by plot/desc..."}
+                aria-label="Quick movie search"
+                placeholder={mode === "title" ? "Search..." : "Describe mood..."}
                 value={titleQuery}
                 onChange={(event) => {
                   userStarted.current = true;
                   setMode(mode);
                   setTitleQuery(event.target.value);
                   if (page !== "search") {
-                    setPage("search");
+                    navigateTo("search");
                   }
                   setTitleSelectOpen(true);
                   if (selectedMovie && event.target.value !== selectedTitleLabel) {
@@ -4125,7 +4582,7 @@ function App() {
                 }}
                 onFocus={() => {
                   if (page !== "search") {
-                    setPage("search");
+                    navigateTo("search");
                   }
                   setTitleSelectOpen(true);
                 }}
@@ -4142,6 +4599,15 @@ function App() {
                 }}
               />
               <button
+                className="topbar-kbd-trigger"
+                type="button"
+                aria-label="Open Spotlight command palette (Ctrl+K)"
+                title="Quick jump (⌘K / Ctrl+K)"
+                onClick={() => setShowPalette(true)}
+              >
+                ⌘K
+              </button>
+              <button
                 className={`header-mode-toggle ${mode === "semantic" ? "semantic-active" : ""}`}
                 type="button"
                 title={mode === "title" ? "Switch to AI/Plot search" : "Switch to Title search"}
@@ -4151,7 +4617,7 @@ function App() {
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: mode === "semantic" ? "#a78bfa" : "var(--quiet)",
+                  color: mode === "semantic" ? "var(--cinema-cyan)" : "var(--quiet)",
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -4166,6 +4632,7 @@ function App() {
                 <button
                   className="clear-search-btn"
                   type="button"
+                  aria-label="Clear search query"
                   onClick={() => {
                     userStarted.current = true;
                     setTitleQuery("");
@@ -4282,7 +4749,7 @@ function App() {
               latestLoading={latestLoading}
               homeMode={homeMode}
               onToggleMode={setHomeMode}
-              onNavigate={(p) => setPage(p as AppPage)}
+              onNavigate={(p) => navigateTo(p as AppPage)}
               onHoverMovie={_prefetchMovieIntent}
               onTrailerResolved={handleTrailerResolvedInApp}
               onToggleWatchlist={handleWatchlistToggle}
@@ -4307,26 +4774,13 @@ function App() {
                     <h1>Search & Discover</h1>
                   </div>
 
-                  <div className="search-mode-tabs" style={{ display: "flex", gap: "8px", marginBottom: "20px" }}>
+                  <div className="search-mode-tabs">
                     <button
                       className={`search-mode-tab ${mode === "title" ? "active" : ""}`}
                       type="button"
                       onClick={() => {
                         setMode("title");
                         userStarted.current = true;
-                      }}
-                      style={{
-                        padding: "10px 20px",
-                        borderRadius: "24px",
-                        border: "1px solid " + (mode === "title" ? "rgba(99, 102, 241, 0.4)" : "rgba(255, 255, 255, 0.08)"),
-                        background: mode === "title" ? "rgba(99, 102, 241, 0.15)" : "rgba(255, 255, 255, 0.02)",
-                        color: mode === "title" ? "#a5b4fc" : "var(--muted)",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
                       }}
                     >
                       <Search size={14} />
@@ -4338,19 +4792,6 @@ function App() {
                       onClick={() => {
                         setMode("semantic");
                         userStarted.current = true;
-                      }}
-                      style={{
-                        padding: "10px 20px",
-                        borderRadius: "24px",
-                        border: "1px solid " + (mode === "semantic" ? "rgba(167, 139, 250, 0.4)" : "rgba(255, 255, 255, 0.08)"),
-                        background: mode === "semantic" ? "rgba(167, 139, 250, 0.15)" : "rgba(255, 255, 255, 0.02)",
-                        color: mode === "semantic" ? "#c084fc" : "var(--muted)",
-                        fontWeight: 600,
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
                       }}
                     >
                       <Sparkles size={14} />
@@ -4368,7 +4809,7 @@ function App() {
                     }}
                   >
                     <div className="search-box title-select-box" style={{ display: "flex", alignItems: "center", width: "100%", position: "relative" }}>
-                      {mode === "semantic" ? <Sparkles size={18} className="mode-icon-semantic" style={{ color: "#a78bfa", flexShrink: 0 }} /> : <Search size={18} style={{ color: "var(--quiet)", flexShrink: 0 }} />}
+                      {mode === "semantic" ? <Sparkles size={18} className="mode-icon-semantic" style={{ color: "var(--cinema-cyan)", flexShrink: 0 }} /> : <Search size={18} style={{ color: "var(--quiet)", flexShrink: 0 }} />}
                       <input
                         id="title-search"
                         value={titleQuery}
@@ -4423,21 +4864,6 @@ function App() {
                         type="button"
                         onClick={() => runSearch(mode)}
                         aria-label="Search"
-                        style={{
-                          background: mode === "semantic" ? "linear-gradient(135deg, #a78bfa, #818cf8)" : "linear-gradient(135deg, #6366f1, #4f46e5)",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: "8px",
-                          padding: "8px 20px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          boxShadow: "0 4px 12px rgba(99, 102, 241, 0.2)",
-                          transition: "all 0.2s ease",
-                          flexShrink: 0
-                        }}
                       >
                         {mode === "semantic" ? <Sparkles size={14} /> : <Search size={14} />}
                         <span>Search</span>
@@ -4607,22 +5033,12 @@ function App() {
                               selectMovie(movie, "title_search");
                               void recommend(movie);
                             }}
-                            style={{
-                              background: "rgba(255,255,255,0.02)",
-                              border: "1px solid rgba(255,255,255,0.05)",
-                              borderRadius: "16px",
-                              padding: "12px",
-                              cursor: "pointer",
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "8px",
-                              textAlign: "left",
-                              transition: "all 0.2s ease"
-                            }}
                           >
                             <img
                               src={posterUrl(movie.poster_path)}
                               alt={movie.title}
+                              loading="lazy"
+                              onError={handlePosterError}
                               style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "10px" }}
                             />
                             <strong style={{ fontSize: "0.9rem", color: "#fff", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{movie.title}</strong>
@@ -4644,30 +5060,19 @@ function App() {
                               <button
                                 type="button"
                                 key={`recent-${movie.id}`}
+                                className="recent-pick-pill"
                                 onPointerEnter={() => prefetchMovie(movie.id)}
                                 onClick={() => {
                                   setTitleQuery(selectTitleLabel(movie));
                                   selectMovie(movie, "recent_pick");
                                   void recommend(movie);
                                 }}
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "12px",
-                                  padding: "8px 16px",
-                                  background: "rgba(255, 255, 255, 0.02)",
-                                  border: "1px solid rgba(255, 255, 255, 0.05)",
-                                  borderRadius: "12px",
-                                  cursor: "pointer",
-                                  flex: "0 0 auto",
-                                  maxWidth: "240px",
-                                  textAlign: "left"
-                                }}
                               >
                                 <img
                                   src={posterUrl(movie.poster_path)}
                                   alt=""
                                   loading="lazy"
+                                  onError={handlePosterError}
                                   style={{ width: "32px", aspectRatio: "2/3", objectFit: "cover", borderRadius: "4px" }}
                                 />
                                 <span style={{ fontSize: "0.85rem", color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{movie.title}</span>
@@ -4697,7 +5102,7 @@ function App() {
                     username={username}
                     onRequestLogin={() => setShowAuthModal(true)}
                     onSelectMovie={(movie) => { setDialogMovie(movie); }}
-                    onNavigate={(p) => setPage(p as AppPage)}
+                    onNavigate={(p) => navigateTo(p as AppPage)}
                   />
                 </ErrorBoundary>
               </main>
@@ -4713,9 +5118,31 @@ function App() {
             onFeedback={recordFeedback}
             onRating={recordRating}
             onWatchlistToggle={handleWatchlistToggle}
+            relatedMovies={homeMovies}
+            onSelectMovie={setDialogMovie}
             onClose={() => setDialogMovie(null)}
           />
         )}
+        <SpotlightPalette
+          open={showPalette}
+          onClose={() => setShowPalette(false)}
+          movies={homeMovies}
+          titles={titles}
+          onOpenMovie={(movie) => setDialogMovie(movie)}
+          onNavigate={(target) => navigateTo(target as AppPage)}
+          onSemanticSearch={(q) => {
+            userStarted.current = true;
+            setMode("semantic");
+            setTitleQuery(q);
+            navigateTo("search");
+            void runSearch("semantic", q);
+          }}
+          onPickTitle={(item) => {
+            userStarted.current = true;
+            navigateTo("search");
+            void chooseTitle(item, { autoRecommend: true });
+          }}
+        />
         {showAuthModal && (
           <AuthModal
             onLogin={(tok, user) => { setToken(tok); setUsername(user); setShowAuthModal(false); }}

@@ -15,23 +15,26 @@ export function AuthPage({
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
+      setStatusMessage("");
       setError("Username and password are required");
       return;
     }
 
     setLoading(true);
     setError("");
+    setStatusMessage("");
 
     try {
       if (!isLogin) {
         await registerUser(username, password);
         setIsLogin(true);
         setPassword("");
-        setError("Registration successful! Please sign in.");
+        setStatusMessage("Registration successful! Please sign in.");
         setLoading(false);
         return;
       }
@@ -63,13 +66,17 @@ export function AuthPage({
           <p>{isLogin ? "Sign in to continue your personalized session" : "Create an account for this browser session"}</p>
         </div>
 
-        {error && <div className={`auth-error ${error.includes('successful') ? 'success' : ''}`}>{error}</div>}
+        {error && <div className="auth-error" role="alert">{error}</div>}
+        {statusMessage && <div className="auth-error success" role="status">{statusMessage}</div>}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="input-group">
-            <User size={18} />
+            <User size={18} aria-hidden="true" />
+            <label htmlFor="auth-username" className="visually-hidden">Username</label>
             <input
+              id="auth-username"
               type="text"
+              autoComplete="username"
               placeholder="Username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -77,9 +84,12 @@ export function AuthPage({
             />
           </div>
           <div className="input-group">
-            <Lock size={18} />
+            <Lock size={18} aria-hidden="true" />
+            <label htmlFor="auth-password" className="visually-hidden">Password</label>
             <input
+              id="auth-password"
               type="password"
+              autoComplete={isLogin ? "current-password" : "new-password"}
               placeholder={isLogin ? "Password" : "Create password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -93,7 +103,7 @@ export function AuthPage({
         </form>
 
         <div className="auth-footer">
-          <button type="button" onClick={() => { setIsLogin(!isLogin); setError(""); }}>
+          <button type="button" onClick={() => { setIsLogin(!isLogin); setError(""); setStatusMessage(""); }}>
             {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
           </button>
         </div>
