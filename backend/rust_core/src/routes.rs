@@ -330,7 +330,7 @@ pub async fn root_handler(
     let wants_json = headers
         .get(header::ACCEPT)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |a| {
+        .is_some_and(|a| {
             (a.contains("application/json") || a.contains("text/json"))
                 && !a.contains("text/html")
                 && !a.contains("*/*")
@@ -1175,9 +1175,8 @@ pub async fn post_events_handler(
                 tracing::warn!("Failed to persist event to Neon PostgreSQL: {}", e);
             }
 
-            if db_event_type == "rating" && db_rating.is_some() {
-                if let Some(mid) = db_movie_id {
-                    let rating_val = db_rating.unwrap();
+            if db_event_type == "rating" {
+                if let (Some(mid), Some(rating_val)) = (db_movie_id, db_rating) {
                     let res_rating = sqlx::query(
                         "INSERT INTO ratings (user_id, movie_id, rating, created_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (user_id, movie_id) DO UPDATE SET rating = EXCLUDED.rating, created_at = EXCLUDED.created_at"
                     )
@@ -1282,7 +1281,7 @@ pub async fn get_user_recommendations_handler(
     Query(params): Query<RecQueryParams>,
 ) -> Json<Vec<CandidateMovie>> {
     let t0 = Instant::now();
-    let limit = params.n.or(params.top_k).unwrap_or(8).min(30).max(1);
+    let limit = params.n.or(params.top_k).unwrap_or(8).clamp(1, 30);
 
     // 1. Look up profile for user
     let user_profile_opt = {
@@ -1388,8 +1387,7 @@ pub async fn get_user_recommendations_handler(
         let end = limit.min(showcase_len);
         let mut cold_recs = Vec::with_capacity(end);
 
-        for i in 0..end {
-            let m = &state.catalog.showcase_movies[i];
+        for (i, m) in state.catalog.showcase_movies.iter().take(end).enumerate() {
             let sim_score = ((0.95 - (i as f32) * 0.02).max(0.85) * 1000.0).round() / 1000.0;
             cold_recs.push(CandidateMovie {
                 id: m.id,

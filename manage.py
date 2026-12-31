@@ -14,6 +14,8 @@ import argparse
 import os
 from pathlib import Path
 import platform
+import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -31,17 +33,25 @@ class Colors:
 
 
 def log(msg, color=Colors.OKBLUE):
-    print(f"{color}{Colors.BOLD}[MANAGER] {msg}{Colors.ENDC}", flush=True)
+    sys.stdout.write(f"{color}{Colors.BOLD}[MANAGER] {msg}{Colors.ENDC}\n")
+    sys.stdout.flush()
+
+
+def _split_cmd(cmd):
+    if isinstance(cmd, list):
+        return cmd
+    return [part.strip('"') for part in shlex.split(cmd, posix=(os.name != "nt"))]
 
 
 def run_cmd(cmd, cwd=None, background=False):
-    """Run a shell command."""
+    """Run a command without a shell."""
+    args = _split_cmd(cmd)
     log(f"Running: {cmd}")
     if background:
-        return subprocess.Popen(cmd, shell=True, cwd=cwd)
+        return subprocess.Popen(args, cwd=cwd)
 
     try:
-        subprocess.check_call(cmd, shell=True, cwd=cwd)
+        subprocess.check_call(args, cwd=cwd)
     except subprocess.CalledProcessError:
         log("Command failed.", Colors.FAIL)
         sys.exit(1)
@@ -96,7 +106,7 @@ def lakehouse(format_type="text", as_of=None, compare_from=None, compare_to=None
     if compare_to:
         cmd += f' --compare-to "{compare_to}"'
     if format_type == "json":
-        subprocess.check_call(cmd, shell=True)
+        subprocess.check_call(_split_cmd(cmd))
         return
 
     log("Inspecting lakehouse snapshots...")
@@ -186,10 +196,8 @@ def clean():
     """Clean artifacts."""
     log("Cleaning up...", Colors.WARNING)
 
-    if platform.system() == "Windows":
-        run_cmd("del /s /q __pycache__")
-    else:
-        run_cmd("find . -name '__pycache__' -exec rm -rf {} +")
+    for cache_dir in Path(".").rglob("__pycache__"):
+        shutil.rmtree(cache_dir, ignore_errors=True)
 
     log("Clean complete.")
 

@@ -14,12 +14,10 @@ pub fn dot_product_f32_portable(a: &[f32], b: &[f32]) -> f32 {
     let mut sum6 = 0.0f32;
     let mut sum7 = 0.0f32;
 
-    let chunks_a = a.chunks_exact(8);
-    let chunks_b = b.chunks_exact(8);
-    let rem_a = chunks_a.remainder();
-    let rem_b = chunks_b.remainder();
+    let (chunks_a, rem_a) = a.as_chunks::<8>();
+    let (chunks_b, rem_b) = b.as_chunks::<8>();
 
-    for (ca, cb) in chunks_a.zip(chunks_b) {
+    for (ca, cb) in chunks_a.iter().zip(chunks_b.iter()) {
         sum0 += ca[0] * cb[0];
         sum1 += ca[1] * cb[1];
         sum2 += ca[2] * cb[2];
@@ -129,12 +127,10 @@ pub fn dot_product_i8_portable(a: &[i8], b: &[i8]) -> i32 {
     let mut sum6 = 0i32;
     let mut sum7 = 0i32;
 
-    let chunks_a = a.chunks_exact(8);
-    let chunks_b = b.chunks_exact(8);
-    let rem_a = chunks_a.remainder();
-    let rem_b = chunks_b.remainder();
+    let (chunks_a, rem_a) = a.as_chunks::<8>();
+    let (chunks_b, rem_b) = b.as_chunks::<8>();
 
-    for (ca, cb) in chunks_a.zip(chunks_b) {
+    for (ca, cb) in chunks_a.iter().zip(chunks_b.iter()) {
         sum0 += (ca[0] as i32) * (cb[0] as i32);
         sum1 += (ca[1] as i32) * (cb[1] as i32);
         sum2 += (ca[2] as i32) * (cb[2] as i32);
@@ -334,12 +330,10 @@ pub fn dot_product_i8_precomputed_portable(query_i16: &[i16], row_i8: &[i8]) -> 
     let mut sum6 = 0i32;
     let mut sum7 = 0i32;
 
-    let chunks_q = query_i16.chunks_exact(8);
-    let chunks_b = row_i8.chunks_exact(8);
-    let rem_q = chunks_q.remainder();
-    let rem_b = chunks_b.remainder();
+    let (chunks_q, rem_q) = query_i16.as_chunks::<8>();
+    let (chunks_b, rem_b) = row_i8.as_chunks::<8>();
 
-    for (cq, cb) in chunks_q.zip(chunks_b) {
+    for (cq, cb) in chunks_q.iter().zip(chunks_b.iter()) {
         sum0 += (cq[0] as i32) * (cb[0] as i32);
         sum1 += (cq[1] as i32) * (cb[1] as i32);
         sum2 += (cq[2] as i32) * (cb[2] as i32);

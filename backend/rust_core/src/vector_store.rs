@@ -394,7 +394,7 @@ impl VectorStore {
 
         for (row, &id) in movie_ids.iter().enumerate() {
             let mut vec = Vec::with_capacity(embedding_dim);
-            let mut seed = ((id.unsigned_abs() as u64) ^ 0x9E3779B97F4A7C15).wrapping_add(row as u64);
+            let mut seed = (id.unsigned_abs() ^ 0x9E3779B97F4A7C15).wrapping_add(row as u64);
             for d in 0..embedding_dim {
                 seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
                 let val = (((seed >> 33) as f32) / (u32::MAX as f32)) * 2.0 - 1.0;
@@ -462,7 +462,7 @@ impl VectorStore {
 
         // Explicit thread partitioning ensures Rayon executes across all worker threads
         let num_threads = rayon::current_num_threads();
-        let chunk_size = (self.num_movies + num_threads - 1) / num_threads;
+        let chunk_size = self.num_movies.div_ceil(num_threads);
 
         let reduced_heap = (0..num_threads)
             .into_par_iter()

@@ -74,12 +74,12 @@ async fn spa_or_404_handler(
     let accepts_html = headers
         .get(header::ACCEPT)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |a| a.contains("text/html"));
+        .is_some_and(|a| a.contains("text/html"));
 
     let accepts_json = headers
         .get(header::ACCEPT)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |a| a.contains("application/json"));
+        .is_some_and(|a| a.contains("application/json"));
 
     if accepts_json && !accepts_html {
         return (

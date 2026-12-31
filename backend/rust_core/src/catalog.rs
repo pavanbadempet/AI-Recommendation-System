@@ -113,10 +113,8 @@ pub fn extract_theme_keywords(overview: &str) -> Vec<String> {
     let mut themes = Vec::new();
     for word in overview.split(|c: char| !c.is_alphanumeric()) {
         let clean = word.trim().to_lowercase();
-        if clean.len() >= 4 && !STOP_WORDS.contains(&clean.as_str()) {
-            if !themes.contains(&clean) {
-                themes.push(clean);
-            }
+        if clean.len() >= 4 && !STOP_WORDS.contains(&clean.as_str()) && !themes.contains(&clean) {
+            themes.push(clean);
         }
     }
     themes
