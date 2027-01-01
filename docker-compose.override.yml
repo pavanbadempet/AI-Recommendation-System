@@ -1,21 +1,21 @@
 # docker-compose.override.yml — Development overrides
 #
-# This file is automatically merged by `docker compose up` when present.
-# It overrides production settings with developer-friendly configuration:
-#   - Hot-reload via mounted source code (no rebuild needed on code change)
-#   - Tier3 serving profile (fast startup, no GPU/ONNX required)
-#   - Debug logging enabled
-#   - Smaller Spark worker (conserves local RAM)
-#   - Removes restart:unless-stopped so Ctrl-C works cleanly
-#
-# Usage:
-#   docker compose up              # uses this file automatically
-#   docker compose -f docker-compose.yml up   # production config only
+# Automatically merged by `docker compose up` when present.
+# Default stack runs the pure-Rust distroless `apex-backend` on :8080.
+# Opt into the Python ML FastAPI backend with:
+#   docker compose --profile python-ml up
 #
 # Do NOT commit secrets to this file. Use a .env file instead.
 
 services:
   apex-backend:
+    restart: "no"
+    environment:
+      - ENVIRONMENT=development
+      - LOG_FORMAT=compact
+      - RUST_LOG=info,tower_http=debug
+
+  apex-backend-python:
     restart: "no"
     environment:
       - ENVIRONMENT=development
@@ -26,7 +26,6 @@ services:
       - APEX_DP_EPSILON=1.0
       - LOG_LEVEL=debug
     volumes:
-      # Mount source code for hot-reload (no rebuild needed)
       - ./backend:/app/backend
       - ./data:/app/data
       - ./models:/app/models
@@ -40,14 +39,5 @@ services:
   apex-frontend:
     restart: "no"
     environment:
-      - VITE_API_URL=http://localhost:8000
-
-  # spark-worker:
-  #   environment:
-  #     - SPARK_WORKER_MEMORY=2G
-  #     - SPARK_WORKER_CORES=1
-
-  # Disable heavy services in dev by default
-  # Uncomment to enable locally:
-  # kafka: {}
-  # zookeeper: {}
+      - VITE_API_URL=http://127.0.0.1:8080
+      - VITE_PROXY_TARGET=http://apex-backend:8080

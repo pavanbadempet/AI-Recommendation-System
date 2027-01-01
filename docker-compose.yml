@@ -1,12 +1,36 @@
 services:
   # ---------------------------------------------------------------------------
-  # 1. CORE API BACKEND (FastAPI + ML Bandits)
+  # 1. CORE API + SPA SERVER (Pure Rust Axum + SIMD + Distroless)
   # ---------------------------------------------------------------------------
   apex-backend:
     build:
       context: .
-      dockerfile: backend/Dockerfile
+      dockerfile: Dockerfile
     container_name: apex-backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - ENVIRONMENT=production
+      - LOG_FORMAT=json
+      - PORT=8080
+      - STATIC_DIR=/app/dist
+    networks:
+      - apex-net
+
+  # ---------------------------------------------------------------------------
+  # 2. OPTIONAL PYTHON ML / ONLINE-LEARNING API (FastAPI + PyTorch)
+  #    Enable with: docker compose --profile python-ml up
+  # ---------------------------------------------------------------------------
+  apex-backend-python:
+    profiles: ["python-ml"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: apex-backend-python
     restart: unless-stopped
     ports:
       - "8000:8000"
@@ -21,7 +45,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -30,7 +54,7 @@ services:
       - apex-net
 
   # ---------------------------------------------------------------------------
-  # 2. FRONTEND (React + Vite UI)
+  # 3. FRONTEND DEV CONTAINER (React 19 + Vite + Bun)
   # ---------------------------------------------------------------------------
   apex-frontend:
     build:
@@ -41,18 +65,19 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_URL=http://127.0.0.1:8080
+      - VITE_PROXY_TARGET=http://apex-backend:8080
     depends_on:
       apex-backend:
-        condition: service_healthy
+        condition: service_started
     networks:
       - apex-net
 
   # ---------------------------------------------------------------------------
-  # 3. HIGH-THROUGHPUT FEATURE STORE (Redis)
+  # 4. HIGH-THROUGHPUT FEATURE STORE (Redis, used by optional python-ml profile)
   # ---------------------------------------------------------------------------
-  # Used for local ML Contextual Bandit state caching and LLM RAG caching
   redis:
+    profiles: ["python-ml"]
     image: redis:7-alpine
     container_name: redis-feature-store
     restart: unless-stopped
