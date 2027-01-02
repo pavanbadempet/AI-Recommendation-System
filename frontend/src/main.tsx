@@ -14,7 +14,6 @@ import {
   X,
   User,
   LogOut,
-  Network,
 } from "lucide-react";
 import {
   apiGet,
@@ -61,7 +60,9 @@ import { HomePage } from "./components/HomePage";
 import { SEED_SHOWCASE_MOVIES } from "./seedShowcase";
 import { AuthModal } from "./components/AuthModal";
 import { DiagnosticsPanel, MetricTile, QualityPanel, ReadinessPanel, StatusBadge, healthLabel, qualityLabel, readinessLabel, type CatalogState } from "./components/StatusPanels";
-import { MovieSpotlight, RecommendationCard, ResultContextBar, type FeedbackValue, type ResultsKind } from "./components/RecommendationPanels";
+import { MovieSpotlight, RecommendationCard, RecommendationSkeletonGrid, ResultContextBar, type FeedbackValue, type ResultsKind } from "./components/RecommendationPanels";
+import { EngineeringSubnav, isEngineeringShowcasePage } from "./components/EngineeringSubnav";
+import { InnerPageOutlet, SuspenseFallback } from "./components/InnerPageOutlet";
 import {
   dedupeMovies,
   handlePosterError,
@@ -73,26 +74,11 @@ import {
   selectTitleLabel,
 } from "./movieHelpers";
 export { MovieDialog, prefetchMovie };
-const Dashboard = React.lazy(() => import("./pages/Dashboard").then(m => ({ default: m.Dashboard })));
-const KnowledgeGraphPage = React.lazy(() => import("./pages/KnowledgeGraph").then(m => ({ default: m.KnowledgeGraphPage })));
-const EvaluationPage = React.lazy(() => import("./pages/Evaluation").then(m => ({ default: m.EvaluationPage })));
-const UserProfilePage = React.lazy(() => import("./pages/UserProfile").then(m => ({ default: m.UserProfilePage })));
-const AdminPanel = React.lazy(() => import("./pages/AdminPanel").then(m => ({ default: m.AdminPanel })));
 const LandingPage = React.lazy(() => import("./pages/Landing").then(m => ({ default: m.LandingPage })));
 const SignupPage = React.lazy(() => import("./pages/Signup").then(m => ({ default: m.SignupPage })));
 const PricingPage = React.lazy(() => import("./pages/Pricing").then(m => ({ default: m.PricingPage })));
 const GettingStartedPage = React.lazy(() => import("./pages/GettingStarted").then(m => ({ default: m.GettingStartedPage })));
 const StatusPage = React.lazy(() => import("./pages/Status").then(m => ({ default: m.StatusPage })));
-const VectorSpace = React.lazy(() => import("./VectorSpace").then(m => ({ default: m.VectorSpace })));
-const DataEngineeringPage = React.lazy(() => import("./pages/DataEngineering").then(m => ({ default: m.DataEngineeringPage })));
-
-function SuspenseFallback() {
-  return (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "200px", width: "100%", height: "100%" }}>
-      <Loader2 className="spin" size={28} style={{ color: "var(--accent)" }} />
-    </div>
-  );
-}
 
 
 const SESSION_STORAGE_KEY = "nova_session_id_v1";
@@ -967,7 +953,7 @@ function App() {
   }
 
   // ── App Shell Pages (Browse, Search, Dashboard, KG, Eval, Profile, Admin) ─
-  const isEngineeringShowcase = ["data-platform", "dashboard", "evaluation", "knowledge-graph", "vector-space"].includes(page);
+  const isEngineeringShowcase = isEngineeringShowcasePage(page);
 
   if (isAppPage && isMobileMode) {
     const mobileContent = (
@@ -994,49 +980,7 @@ function App() {
         </header>
 
         {isEngineeringShowcase && (
-          <nav className="showcase-subnav-strip" aria-label="Engineering Showcase Sub-navigation">
-            <span className="showcase-subnav-label">Engineering Suite</span>
-            <button
-              className={`showcase-subnav-tab ${page === "data-platform" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("data-platform")}
-            >
-              <Database size={14} />
-              <span>Architecture & Delta Lake</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "dashboard" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("dashboard")}
-            >
-              <Activity size={14} />
-              <span>System Telemetry</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "evaluation" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("evaluation")}
-            >
-              <BarChart3 size={14} />
-              <span>Model Evaluation</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "knowledge-graph" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("knowledge-graph")}
-            >
-              <Network size={14} />
-              <span>Knowledge Graph</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "vector-space" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("vector-space")}
-            >
-              <Sparkles size={14} />
-              <span>3D Galaxy</span>
-            </button>
-          </nav>
+          <EngineeringSubnav activePage={page} onNavigate={navigateTo} />
         )}
 
         {/* Content Area */}
@@ -1247,27 +1191,15 @@ function App() {
             </main>
           )}
 
-          <React.Suspense fallback={<SuspenseFallback />}>
-            {page === "vector-space" && <main className="app-shell inner-shell"><ErrorBoundary><VectorSpace onSelectMovie={(movie) => setDialogMovie(movie)} titles={titles} /></ErrorBoundary></main>}
-            {page === "data-platform" && <main className="app-shell inner-shell"><ErrorBoundary><DataEngineeringPage /></ErrorBoundary></main>}
-            {page === "dashboard" && <main className="app-shell inner-shell"><ErrorBoundary><Dashboard /></ErrorBoundary></main>}
-            {page === "knowledge-graph" && <main className="app-shell inner-shell"><ErrorBoundary><KnowledgeGraphPage titles={titles} /></ErrorBoundary></main>}
-            {page === "evaluation" && <main className="app-shell inner-shell"><ErrorBoundary><EvaluationPage /></ErrorBoundary></main>}
-            {page === "profile" && (
-              <main className="app-shell inner-shell">
-                <ErrorBoundary>
-                  <UserProfilePage
-                    token={token}
-                    username={username}
-                    onRequestLogin={() => setShowAuthModal(true)}
-                    onSelectMovie={(movie) => { setDialogMovie(movie); }}
-                    onNavigate={(p) => navigateTo(p as AppPage)}
-                  />
-                </ErrorBoundary>
-              </main>
-            )}
-            {page === "admin" && <main className="app-shell inner-shell"><ErrorBoundary><AdminPanel token={token} /></ErrorBoundary></main>}
-          </React.Suspense>
+          <InnerPageOutlet
+            page={page}
+            titles={titles}
+            token={token}
+            username={username}
+            onSelectMovie={(movie) => setDialogMovie(movie)}
+            onRequestLogin={() => setShowAuthModal(true)}
+            onNavigate={navigateTo}
+          />
         </div>
 
         {/* Bottom Navigation Bar */}
@@ -1297,7 +1229,7 @@ function App() {
             <span>Watchlist</span>
           </button>
           <button
-            className={`mobile-nav-tab ${["data-platform", "dashboard", "evaluation", "knowledge-graph", "vector-space"].includes(page) ? "active" : ""}`}
+            className={`mobile-nav-tab ${isEngineeringShowcasePage(page) ? "active" : ""}`}
             type="button"
             onClick={() => { navigateTo("data-platform"); setShowMoreDrawer(false); }}
           >
@@ -1437,7 +1369,7 @@ function App() {
 
   // ── App Shell Pages (Browse, Search, Dashboard, KG, Eval, Profile, Admin) ─
   if (isAppPage) {
-    const isEngineeringShowcase = ["data-platform", "dashboard", "evaluation", "knowledge-graph", "vector-space"].includes(page);
+    const isEngineeringShowcase = isEngineeringShowcasePage(page);
     const cinemaLinks: { id: AppPage; label: string; action: () => void }[] = [
       { id: "home", label: "Discover", action: openHome },
       { id: "search", label: "Search", action: openSearch },
@@ -1609,49 +1541,7 @@ function App() {
         </header>
 
         {isEngineeringShowcase && (
-          <nav className="showcase-subnav-strip" aria-label="Engineering Showcase Sub-navigation">
-            <span className="showcase-subnav-label">Engineering Suite</span>
-            <button
-              className={`showcase-subnav-tab ${page === "data-platform" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("data-platform")}
-            >
-              <Database size={14} />
-              <span>Architecture & Delta Lake</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "dashboard" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("dashboard")}
-            >
-              <Activity size={14} />
-              <span>System Telemetry</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "evaluation" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("evaluation")}
-            >
-              <BarChart3 size={14} />
-              <span>Model Evaluation</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "knowledge-graph" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("knowledge-graph")}
-            >
-              <Network size={14} />
-              <span>Knowledge Graph</span>
-            </button>
-            <button
-              className={`showcase-subnav-tab ${page === "vector-space" ? "active" : ""}`}
-              type="button"
-              onClick={() => navigateTo("vector-space")}
-            >
-              <Sparkles size={14} />
-              <span>3D Galaxy</span>
-            </button>
-          </nav>
+          <EngineeringSubnav activePage={page} onNavigate={navigateTo} />
         )}
 
         <div className="app-content-area">
@@ -1843,51 +1733,15 @@ function App() {
                   ) : null}
 
                   {isSearching ? (
-                    <section className="results-section">
-                      <div className="section-title">
-                        <div>
-                          <span>{mode === "semantic" ? "AI Semantic Search" : "Catalog Search"}</span>
-                          <h2>{mode === "semantic" ? "Searching catalog by intent..." : "Searching movie database..."}</h2>
-                        </div>
-                      </div>
-                      <div className="poster-grid">
-                        {Array.from({ length: 6 }).map((_, index) => (
-                          <div key={index} className="recommendation-card skeleton-card" style={{ height: "380px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "16px", padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                            <div className="skeleton" style={{ height: "180px", borderRadius: "12px" }}></div>
-                            <div className="skeleton" style={{ height: "24px", width: "80%", borderRadius: "6px" }}></div>
-                            <div className="skeleton" style={{ height: "16px", width: "40%", borderRadius: "4px" }}></div>
-                            <div className="skeleton" style={{ height: "48px", width: "100%", borderRadius: "8px" }}></div>
-                            <div style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
-                              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }}></div>
-                              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }}></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
+                    <RecommendationSkeletonGrid
+                      eyebrow={mode === "semantic" ? "AI Semantic Search" : "Catalog Search"}
+                      heading={mode === "semantic" ? "Searching catalog by intent..." : "Searching movie database..."}
+                    />
                   ) : loadingRecs ? (
-                    <section className="results-section">
-                      <div className="section-title">
-                        <div>
-                          <span>Ensemble pipeline</span>
-                          <h2>Generating recommendations...</h2>
-                        </div>
-                      </div>
-                      <div className="poster-grid">
-                        {Array.from({ length: 6 }).map((_, index) => (
-                          <div key={index} className="recommendation-card skeleton-card" style={{ height: "380px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.05)", borderRadius: "16px", padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                            <div className="skeleton" style={{ height: "180px", borderRadius: "12px" }}></div>
-                            <div className="skeleton" style={{ height: "24px", width: "80%", borderRadius: "6px" }}></div>
-                            <div className="skeleton" style={{ height: "16px", width: "40%", borderRadius: "4px" }}></div>
-                            <div className="skeleton" style={{ height: "48px", width: "100%", borderRadius: "8px" }}></div>
-                            <div style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
-                              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }}></div>
-                              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }}></div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
+                    <RecommendationSkeletonGrid
+                      eyebrow="Ensemble pipeline"
+                      heading="Generating recommendations..."
+                    />
                   ) : results.length > 0 ? (
                     <section className="results-section">
                       <div className="section-title">
@@ -2009,27 +1863,15 @@ function App() {
             </main>
           )}
 
-          <React.Suspense fallback={<SuspenseFallback />}>
-            {page === "vector-space" && <main className="app-shell inner-shell"><ErrorBoundary><VectorSpace onSelectMovie={(movie) => setDialogMovie(movie)} titles={titles} /></ErrorBoundary></main>}
-            {page === "data-platform" && <main className="app-shell inner-shell"><ErrorBoundary><DataEngineeringPage /></ErrorBoundary></main>}
-            {page === "dashboard" && <main className="app-shell inner-shell"><ErrorBoundary><Dashboard /></ErrorBoundary></main>}
-            {page === "knowledge-graph" && <main className="app-shell inner-shell"><ErrorBoundary><KnowledgeGraphPage titles={titles} /></ErrorBoundary></main>}
-            {page === "evaluation" && <main className="app-shell inner-shell"><ErrorBoundary><EvaluationPage /></ErrorBoundary></main>}
-            {page === "profile" && (
-              <main className="app-shell inner-shell">
-                <ErrorBoundary>
-                  <UserProfilePage
-                    token={token}
-                    username={username}
-                    onRequestLogin={() => setShowAuthModal(true)}
-                    onSelectMovie={(movie) => { setDialogMovie(movie); }}
-                    onNavigate={(p) => navigateTo(p as AppPage)}
-                  />
-                </ErrorBoundary>
-              </main>
-            )}
-            {page === "admin" && <main className="app-shell inner-shell"><ErrorBoundary><AdminPanel token={token} /></ErrorBoundary></main>}
-          </React.Suspense>
+          <InnerPageOutlet
+            page={page}
+            titles={titles}
+            token={token}
+            username={username}
+            onSelectMovie={(movie) => setDialogMovie(movie)}
+            onRequestLogin={() => setShowAuthModal(true)}
+            onNavigate={navigateTo}
+          />
         </div>
 
         {dialogMovie && (

@@ -4,8 +4,11 @@ import {
   MoviePoster,
   MovieSpotlight,
   RecommendationCard,
+  RecommendationSkeletonGrid,
   ResultContextBar,
 } from "../components/RecommendationPanels";
+import { EngineeringSubnav, isEngineeringShowcasePage } from "../components/EngineeringSubnav";
+import { InnerPageOutlet } from "../components/InnerPageOutlet";
 import {
   DiagnosticsPanel,
   MetricTile,
@@ -210,5 +213,45 @@ describe("AuthModal", () => {
     fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Shared shell components", () => {
+  it("renders EngineeringSubnav tabs, highlights active page, and classifies showcase pages", () => {
+    const onNavigate = vi.fn();
+    expect(isEngineeringShowcasePage("dashboard")).toBe(true);
+    expect(isEngineeringShowcasePage("home")).toBe(false);
+
+    render(<EngineeringSubnav activePage="evaluation" onNavigate={onNavigate} />);
+
+    expect(screen.getByRole("button", { name: /Model Evaluation/i })).toHaveClass("active");
+    fireEvent.click(screen.getByRole("button", { name: /Knowledge Graph/i }));
+    expect(onNavigate).toHaveBeenCalledWith("knowledge-graph");
+  });
+
+  it("renders RecommendationSkeletonGrid with requested count and busy state", () => {
+    const { container } = render(
+      <RecommendationSkeletonGrid eyebrow="Ensemble pipeline" heading="Generating recommendations..." count={4} />
+    );
+
+    expect(screen.getByText("Ensemble pipeline")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Generating recommendations..." })).toBeInTheDocument();
+    expect(container.querySelectorAll(".skeleton-card")).toHaveLength(4);
+    expect(container.querySelector("[aria-busy='true']")).toBeInTheDocument();
+  });
+
+  it("renders nothing inside InnerPageOutlet for non-inner pages", () => {
+    const { container } = render(
+      <InnerPageOutlet
+        page="home"
+        titles={[]}
+        token={null}
+        username={null}
+        onSelectMovie={vi.fn()}
+        onRequestLogin={vi.fn()}
+        onNavigate={vi.fn()}
+      />
+    );
+    expect(container.innerHTML).toBe("");
   });
 });

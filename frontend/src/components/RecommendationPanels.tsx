@@ -327,4 +327,52 @@ export const MovieSpotlight = React.memo(function MovieSpotlight({
   );
 });
 
+export function RecommendationSkeletonGrid({
+  eyebrow,
+  heading,
+  count = 6,
+}: {
+  eyebrow: string;
+  heading: string;
+  count?: number;
+}) {
+  return (
+    <section className="results-section" aria-busy="true">
+      <div className="section-title">
+        <div>
+          <span>{eyebrow}</span>
+          <h2>{heading}</h2>
+        </div>
+      </div>
+      <div className="poster-grid">
+        {Array.from({ length: count }).map((_, index) => (
+          <div
+            key={index}
+            className="recommendation-card skeleton-card"
+            style={{
+              height: "380px",
+              background: "rgba(255,255,255,0.02)",
+              border: "1px solid rgba(255,255,255,0.05)",
+              borderRadius: "16px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
+            <div className="skeleton" style={{ height: "180px", borderRadius: "12px" }} />
+            <div className="skeleton" style={{ height: "24px", width: "80%", borderRadius: "6px" }} />
+            <div className="skeleton" style={{ height: "16px", width: "40%", borderRadius: "4px" }} />
+            <div className="skeleton" style={{ height: "48px", width: "100%", borderRadius: "8px" }} />
+            <div style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
+              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }} />
+              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 
