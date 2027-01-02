@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { RotateCcw, Compass, Search, Plus, Minus, Film } from "lucide-react";
 import type { Movie, MovieTitle } from "./types";
+import { Button, Input } from "./components/ui";
+import { cn } from "./lib/utils";
 
 interface MovieNode {
   id: number;
@@ -36,6 +38,48 @@ const GENRE_COLORS: Record<GenreName, string> = {
   Thriller: "#a855f7", // Neon Purple
   Comedy: "#f59e0b",   // Warm Amber
   Romance: "#ec4899",  // Hot Pink
+};
+
+const GENRE_STYLES: Record<
+  GenreName,
+  { chipActive: string; hudBorder: string; labelText: string; dot: string }
+> = {
+  Action: {
+    chipActive: "border-[#f43f5e] bg-[#f43f5e]/15 text-[#f43f5e]",
+    hudBorder: "border-[#f43f5e]/30",
+    labelText: "text-[#f43f5e]",
+    dot: "bg-[#f43f5e] shadow-[0_0_8px_#f43f5e]",
+  },
+  "Sci-Fi": {
+    chipActive: "border-[#06b6d4] bg-[#06b6d4]/15 text-[#06b6d4]",
+    hudBorder: "border-[#06b6d4]/30",
+    labelText: "text-[#06b6d4]",
+    dot: "bg-[#06b6d4] shadow-[0_0_8px_#06b6d4]",
+  },
+  Drama: {
+    chipActive: "border-[#10b981] bg-[#10b981]/15 text-[#10b981]",
+    hudBorder: "border-[#10b981]/30",
+    labelText: "text-[#10b981]",
+    dot: "bg-[#10b981] shadow-[0_0_8px_#10b981]",
+  },
+  Thriller: {
+    chipActive: "border-[#a855f7] bg-[#a855f7]/15 text-[#a855f7]",
+    hudBorder: "border-[#a855f7]/30",
+    labelText: "text-[#a855f7]",
+    dot: "bg-[#a855f7] shadow-[0_0_8px_#a855f7]",
+  },
+  Comedy: {
+    chipActive: "border-[#f59e0b] bg-[#f59e0b]/15 text-[#f59e0b]",
+    hudBorder: "border-[#f59e0b]/30",
+    labelText: "text-[#f59e0b]",
+    dot: "bg-[#f59e0b] shadow-[0_0_8px_#f59e0b]",
+  },
+  Romance: {
+    chipActive: "border-[#ec4899] bg-[#ec4899]/15 text-[#ec4899]",
+    hudBorder: "border-[#ec4899]/30",
+    labelText: "text-[#ec4899]",
+    dot: "bg-[#ec4899] shadow-[0_0_8px_#ec4899]",
+  },
 };
 
 // Real-world cinema catalog spanning all 6 genres with genuine semantic clustering
@@ -628,69 +672,72 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
     }
   };
 
+  const activeHudNode = selectedNode || hoveredNode;
+  const activeHudStyle = activeHudNode
+    ? GENRE_STYLES[activeHudNode.genre as GenreName]
+    : undefined;
+
   return (
-    <div ref={containerRef} className="glass-panel" style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "16px", background: "rgba(8, 9, 16, 0.8)", borderRadius: "20px", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
+    <div
+      ref={containerRef}
+      className="glass-panel flex flex-col gap-4 rounded-[20px] border border-white/[0.08] bg-[rgba(8,9,16,0.8)] p-6"
+    >
       {/* Header & Controls Bar */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "14px" }}>
+      <div className="flex flex-wrap items-center justify-between gap-3.5">
         <div>
-          <h2 style={{ fontSize: "1.3rem", fontWeight: "700", margin: 0, display: "flex", alignItems: "center", gap: "10px", color: "#ffffff" }}>
-            <Compass size={22} style={{ color: "#06b6d4" }} />
+          <h2 className="m-0 flex items-center gap-2.5 text-[1.3rem] font-bold text-white">
+            <Compass size={22} className="text-cyan-500" />
             <span>3D Neural Vector Galaxy</span>
           </h2>
-          <p style={{ fontSize: "0.82rem", color: "var(--muted)", margin: "4px 0 0 0" }}>
+          <p className="mt-1 mb-0 text-[0.82rem] text-[var(--muted)]">
             Explore 120+ real cinema titles embedded along Poincaré hyperbolic manifolds in 768-D semantic space.
           </p>
         </div>
 
         {/* Action Controls */}
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+        <div className="flex flex-wrap items-center gap-2">
           {/* In-Galaxy Search */}
-          <div style={{ position: "relative", minWidth: "180px" }}>
-            <Search size={14} style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "var(--muted)" }} />
-            <input
+          <div className="relative min-w-[180px]">
+            <Search
+              size={14}
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--muted)]"
+            />
+            <Input
               type="text"
               placeholder="Search movie..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "6px 12px 6px 30px",
-                fontSize: "0.8rem",
-                borderRadius: "8px",
-                background: "rgba(255, 255, 255, 0.05)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                color: "#fff",
-                outline: "none",
-              }}
+              className="h-auto w-full rounded-lg border-white/10 bg-white/[0.05] py-1.5 pr-3 pl-[30px] text-[0.8rem] text-white"
             />
           </div>
 
           {/* Zoom Buttons */}
-          <button
-            className="icon-button"
-            type="button"
+          <Button
+            className="icon-button h-8 w-8 rounded-lg border-white/10 bg-white/[0.03] p-0"
+            variant="ghost"
+            size="icon"
             onClick={() => { zoom.current = Math.min(2.5, zoom.current + 0.15); }}
             title="Zoom In"
             aria-label="Zoom In"
-            style={{ width: "32px", height: "32px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.03)" }}
           >
             <Plus size={14} />
-          </button>
-          <button
-            className="icon-button"
-            type="button"
+          </Button>
+          <Button
+            className="icon-button h-8 w-8 rounded-lg border-white/10 bg-white/[0.03] p-0"
+            variant="ghost"
+            size="icon"
             onClick={() => { zoom.current = Math.max(0.6, zoom.current - 0.15); }}
             title="Zoom Out"
             aria-label="Zoom Out"
-            style={{ width: "32px", height: "32px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.03)" }}
           >
             <Minus size={14} />
-          </button>
+          </Button>
 
           {/* Reset Orbit */}
-          <button
-            className="icon-button"
-            type="button"
+          <Button
+            className="icon-button h-8 w-8 rounded-lg border-white/10 bg-white/[0.03] p-0"
+            variant="ghost"
+            size="icon"
             onClick={() => {
               rotX.current = 0.32;
               rotY.current = 0.55;
@@ -702,46 +749,38 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
             }}
             title="Reset Orbit"
             aria-label="Reset Orbit"
-            style={{ width: "32px", height: "32px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)", background: "rgba(255,255,255,0.03)" }}
           >
             <RotateCcw size={14} />
-          </button>
+          </Button>
 
           {/* Auto-Rotate Toggle */}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setAutoRotate(!autoRotate)}
-            style={{
-              fontSize: "0.78rem",
-              fontWeight: "600",
-              padding: "7px 12px",
-              borderRadius: "8px",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              background: autoRotate ? "rgba(6, 182, 212, 0.12)" : "rgba(255, 255, 255, 0.04)",
-              color: autoRotate ? "#22d3ee" : "#cbd5e1",
-              cursor: "pointer",
-            }}
+            className={cn(
+              "h-auto rounded-lg border border-white/[0.12] px-3 py-[7px] text-[0.78rem] font-semibold",
+              autoRotate
+                ? "bg-cyan-500/[0.12] text-cyan-400 hover:bg-cyan-500/20 hover:text-cyan-300"
+                : "bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white",
+            )}
           >
             {autoRotate ? "Pause Orbit" : "Resume Orbit"}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Genre Filter Chips */}
-      <div style={{ display: "flex", gap: "8px", overflowX: "auto", paddingBottom: "4px" }}>
+      <div className="flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setSelectedGenre("ALL")}
-          style={{
-            fontSize: "0.75rem",
-            fontWeight: "600",
-            padding: "4px 12px",
-            borderRadius: "20px",
-            border: `1px solid ${selectedGenre === "ALL" ? "var(--cyan)" : "rgba(255,255,255,0.08)"}`,
-            background: selectedGenre === "ALL" ? "rgba(6, 182, 212, 0.15)" : "rgba(255,255,255,0.03)",
-            color: selectedGenre === "ALL" ? "#22d3ee" : "var(--muted)",
-            cursor: "pointer",
-          }}
+          className={cn(
+            "cursor-pointer whitespace-nowrap rounded-[20px] border px-3 py-1 text-[0.75rem] font-semibold transition-colors",
+            selectedGenre === "ALL"
+              ? "border-[var(--cyan)] bg-cyan-500/15 text-cyan-400"
+              : "border-white/[0.08] bg-white/[0.03] text-[var(--muted)] hover:bg-white/[0.06] hover:text-slate-200",
+          )}
         >
           All Genres ({nodes.length})
         </button>
@@ -750,16 +789,12 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
             key={g}
             type="button"
             onClick={() => setSelectedGenre(g)}
-            style={{
-              fontSize: "0.75rem",
-              fontWeight: "600",
-              padding: "4px 12px",
-              borderRadius: "20px",
-              border: `1px solid ${selectedGenre === g ? GENRE_COLORS[g] : "rgba(255,255,255,0.08)"}`,
-              background: selectedGenre === g ? `${GENRE_COLORS[g]}22` : "rgba(255,255,255,0.03)",
-              color: selectedGenre === g ? GENRE_COLORS[g] : "var(--muted)",
-              cursor: "pointer",
-            }}
+            className={cn(
+              "cursor-pointer whitespace-nowrap rounded-[20px] border px-3 py-1 text-[0.75rem] font-semibold transition-colors",
+              selectedGenre === g
+                ? GENRE_STYLES[g].chipActive
+                : "border-white/[0.08] bg-white/[0.03] text-[var(--muted)] hover:bg-white/[0.06] hover:text-slate-200",
+            )}
           >
             {g}
           </button>
@@ -767,7 +802,7 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
       </div>
 
       {/* 3D Canvas Box */}
-      <div style={{ position: "relative", width: "100%", height: "540px", borderRadius: "16px", overflow: "hidden", border: "1px solid rgba(255, 255, 255, 0.08)", boxShadow: "inset 0 0 80px rgba(0,0,0,0.8)" }}>
+      <div className="relative h-[540px] w-full overflow-hidden rounded-2xl border border-white/[0.08] shadow-[inset_0_0_80px_rgba(0,0,0,0.8)]">
         <canvas
           ref={canvasRef}
           onMouseDown={handleMouseDown}
@@ -780,94 +815,62 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
               setSelectedNode(hoveredNode);
             }
           }}
-          style={{ width: "100%", height: "100%", cursor: isDragging.current ? "grabbing" : "grab", display: "block" }}
+          className="block h-full w-full cursor-grab active:cursor-grabbing"
         />
 
         {/* Selected / Hovered Movie HUD Card */}
-        {(hoveredNode || selectedNode) && (
+        {activeHudNode && (
           <div
-            style={{
-              position: "absolute",
-              bottom: "20px",
-              left: "20px",
-              padding: "16px 20px",
-              background: "rgba(9, 10, 18, 0.94)",
-              backdropFilter: "blur(20px)",
-              border: `1px solid ${(selectedNode || hoveredNode)!.color}44`,
-              borderRadius: "14px",
-              minWidth: "280px",
-              maxWidth: "340px",
-              boxShadow: "0 16px 48px rgba(0,0,0,0.7)",
-            }}
+            className={cn(
+              "absolute bottom-5 left-5 min-w-[280px] max-w-[340px] rounded-[14px] border bg-[rgba(9,10,18,0.94)] px-5 py-4 shadow-[0_16px_48px_rgba(0,0,0,0.7)] backdrop-blur-[20px]",
+              activeHudStyle?.hudBorder ?? "border-white/15",
+            )}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <span style={{ fontSize: "0.72rem", fontWeight: "800", textTransform: "uppercase", letterSpacing: "0.08em", color: (selectedNode || hoveredNode)!.color }}>
-                {(selectedNode || hoveredNode)!.genre} Cluster
+            <div className="mb-1.5 flex items-center justify-between">
+              <span
+                className={cn(
+                  "text-[0.72rem] font-extrabold tracking-[0.08em] uppercase",
+                  activeHudStyle?.labelText ?? "text-cyan-400",
+                )}
+              >
+                {activeHudNode.genre} Cluster
               </span>
-              <span style={{ fontSize: "0.72rem", padding: "2px 8px", borderRadius: "12px", background: "rgba(255,255,255,0.08)", color: "#fff", fontWeight: "700" }}>
-                ★ {(selectedNode || hoveredNode)!.rating?.toFixed(1) || "8.2"}
+              <span className="rounded-xl bg-white/[0.08] px-2 py-0.5 text-[0.72rem] font-bold text-white">
+                ★ {activeHudNode.rating?.toFixed(1) || "8.2"}
               </span>
             </div>
-            <h3 style={{ fontSize: "1.15rem", fontWeight: "700", margin: "0 0 8px 0", color: "#ffffff" }}>
-              {(selectedNode || hoveredNode)!.title}
-              {(selectedNode || hoveredNode)!.year && (
-                <span style={{ fontSize: "0.8rem", fontWeight: "400", color: "var(--muted)", marginLeft: "6px" }}>
-                  ({(selectedNode || hoveredNode)!.year})
+            <h3 className="mt-0 mb-2 text-[1.15rem] font-bold text-white">
+              {activeHudNode.title}
+              {activeHudNode.year && (
+                <span className="ml-1.5 text-[0.8rem] font-normal text-[var(--muted)]">
+                  ({activeHudNode.year})
                 </span>
               )}
             </h3>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", fontSize: "0.76rem", color: "#94a3b8", marginBottom: "12px" }}>
-              <div>Vector X: <span style={{ color: "#fff", fontWeight: "600" }}>{(selectedNode || hoveredNode)!.x.toFixed(1)}</span></div>
-              <div>Vector Y: <span style={{ color: "#fff", fontWeight: "600" }}>{(selectedNode || hoveredNode)!.y.toFixed(1)}</span></div>
-              <div>Vector Z: <span style={{ color: "#fff", fontWeight: "600" }}>{(selectedNode || hoveredNode)!.z.toFixed(1)}</span></div>
-              <div>Manifold: <span style={{ color: "#06b6d4", fontWeight: "600" }}>Poincaré</span></div>
+            <div className="mb-3 grid grid-cols-2 gap-1.5 text-[0.76rem] text-slate-400">
+              <div>Vector X: <span className="font-semibold text-white">{activeHudNode.x.toFixed(1)}</span></div>
+              <div>Vector Y: <span className="font-semibold text-white">{activeHudNode.y.toFixed(1)}</span></div>
+              <div>Vector Z: <span className="font-semibold text-white">{activeHudNode.z.toFixed(1)}</span></div>
+              <div>Manifold: <span className="font-semibold text-cyan-500">Poincaré</span></div>
             </div>
 
             {onSelectMovie && (
-              <button
-                type="button"
-                onClick={() => handleInspect(selectedNode || hoveredNode!)}
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  background: "linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)",
-                  border: "none",
-                  color: "#fff",
-                  fontWeight: "600",
-                  fontSize: "0.82rem",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px",
-                  cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(6, 182, 212, 0.3)",
-                }}
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleInspect(activeHudNode)}
+                className="h-auto w-full gap-1.5 rounded-lg border-0 bg-gradient-to-br from-cyan-500 to-blue-500 px-3 py-2 text-[0.82rem] font-semibold text-white shadow-[0_4px_12px_rgba(6,182,212,0.3)] hover:opacity-95"
               >
                 <Film size={14} />
                 <span>Watch Trailer & Details</span>
-              </button>
+              </Button>
             )}
           </div>
         )}
 
         {/* Legend */}
-        <div
-          style={{
-            position: "absolute",
-            top: "20px",
-            right: "20px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "7px",
-            padding: "12px 14px",
-            background: "rgba(9, 10, 18, 0.85)",
-            backdropFilter: "blur(12px)",
-            borderRadius: "12px",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-          }}
-        >
-          <span style={{ fontSize: "0.68rem", fontWeight: "800", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--muted)", marginBottom: "2px" }}>
+        <div className="absolute top-5 right-5 flex flex-col gap-[7px] rounded-xl border border-white/[0.08] bg-[rgba(9,10,18,0.85)] px-3.5 py-3 backdrop-blur-md">
+          <span className="mb-0.5 text-[0.68rem] font-extrabold tracking-[0.08em] text-[var(--muted)] uppercase">
             Genre Clusters
           </span>
           {GENRES.map((g) => (
@@ -875,20 +878,14 @@ export function VectorSpace({ onSelectMovie }: VectorSpaceProps) {
               type="button"
               key={g}
               onClick={() => setSelectedGenre(selectedGenre === g ? "ALL" : g)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                fontSize: "0.76rem",
-                color: selectedGenre === g || selectedGenre === "ALL" ? "#e2e8f0" : "#64748b",
-                cursor: "pointer",
-                background: "transparent",
-                border: "none",
-                padding: "2px 4px",
-                textAlign: "left",
-              }}
+              className={cn(
+                "flex cursor-pointer items-center gap-2 border-0 bg-transparent px-1 py-0.5 text-left text-[0.76rem] transition-colors",
+                selectedGenre === g || selectedGenre === "ALL"
+                  ? "text-slate-200 hover:text-white"
+                  : "text-slate-500 hover:text-slate-300",
+              )}
             >
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: GENRE_COLORS[g], boxShadow: `0 0 8px ${GENRE_COLORS[g]}` }}></span>
+              <span className={cn("h-2 w-2 rounded-full", GENRE_STYLES[g].dot)} />
               <span>{g}</span>
             </button>
           ))}

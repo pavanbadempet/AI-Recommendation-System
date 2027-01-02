@@ -23,9 +23,18 @@ import {
   Zap,
 } from "lucide-react";
 
+import { Badge, Button } from "../components/ui";
+import { cn } from "../lib/utils";
+
 interface LandingProps {
   onNavigate: (page: string) => void;
 }
+
+const CODE_LANG_TABS: ReadonlyArray<{ id: "curl" | "python" | "js"; label: string }> = [
+  { id: "curl", label: "cURL" },
+  { id: "python", label: "Python" },
+  { id: "js", label: "Node.js" },
+];
 
 // ---------------------------------------------------------------------------
 // Feature highlight cards
@@ -212,58 +221,40 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
         {/* Dynamic Mobile Preview vs API Code Container */}
         <div className="hero-visual-wrapper">
           <div className="hero-tab-selector">
-            <button
-              type="button"
-              className={`hero-tab-btn ${heroTab === "mobile" ? "active" : ""}`}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "hero-tab-btn h-auto rounded-[20px] border px-[15px] py-[7px] text-[0.8rem] font-bold transition-all duration-200",
+                heroTab === "mobile"
+                  ? "active border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                  : "border-white/10 bg-white/[0.04] text-[var(--muted)] hover:bg-white/[0.08] hover:text-ink",
+              )}
               onClick={() => setHeroTab("mobile")}
-              style={{
-                background: heroTab === "mobile" ? "var(--accent)" : "rgba(255, 255, 255, 0.04)",
-                border: "1px solid " + (heroTab === "mobile" ? "var(--accent)" : "rgba(255,255,255,0.1)"),
-                borderRadius: "20px",
-                padding: "7px 15px",
-                fontSize: "0.8rem",
-                color: heroTab === "mobile" ? "var(--accent-ink)" : "var(--muted)",
-                fontWeight: "700",
-                cursor: "pointer",
-                transition: "all 0.2s ease",
-                whiteSpace: "nowrap",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
             >
               <Film size={13} aria-hidden="true" />
               <span>Cinema Interface</span>
-            </button>
-            <button
-              type="button"
-              className={`hero-tab-btn ${heroTab === "code" ? "active" : ""}`}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn(
+                "hero-tab-btn h-auto rounded-[20px] border px-[15px] py-[7px] text-[0.8rem] font-bold transition-all duration-200",
+                heroTab === "code"
+                  ? "active border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink)]"
+                  : "border-white/10 bg-white/[0.04] text-[var(--muted)] hover:bg-white/[0.08] hover:text-ink",
+              )}
               onClick={() => setHeroTab("code")}
-              style={{
-                background: heroTab === "code" ? "var(--accent)" : "rgba(255, 255, 255, 0.04)",
-                border: "1px solid " + (heroTab === "code" ? "var(--accent)" : "rgba(255,255,255,0.1)"),
-                borderRadius: "20px",
-                padding: "7px 15px",
-                fontSize: "0.8rem",
-                color: heroTab === "code" ? "var(--accent-ink)" : "var(--muted)",
-                fontWeight: "700",
-                cursor: "pointer",
-                transition: "all 0.2s ease",
-                whiteSpace: "nowrap",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
             >
               <Terminal size={13} aria-hidden="true" />
               <span>Developer API</span>
-            </button>
+            </Button>
           </div>
 
           {heroTab === "mobile" ? (
             <div className="landing-app-preview" aria-label="Interactive cinema streaming preview">
               <div className="app-preview-header">
-                <div style={{ display: "flex", gap: "6px", alignItems: "center", minWidth: 0 }}>
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span className="dot red" />
                   <span className="dot yellow" />
                   <span className="dot green" />
@@ -276,15 +267,21 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
 
               <div className="app-preview-body">
                 <div className="app-preview-search">
-                  <Sparkles size={14} style={{ color: "var(--cinema-gold)", flexShrink: 0, marginTop: "2px" }} />
+                  <Sparkles size={14} className="mt-0.5 shrink-0 text-[var(--cinema-gold)]" />
                   <span className="app-preview-prompt">Atmospheric neo-noir psychological thrillers with high-entropy plot twists</span>
                   <span className="app-preview-model-chip">768-D</span>
                 </div>
 
                 <div className="app-preview-tag-row">
-                  <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(245, 197, 24, 0.1)", borderRadius: "20px", border: "1px solid rgba(245, 197, 24, 0.28)", color: "var(--cinema-gold)", whiteSpace: "nowrap" }}>Psychological Thriller</span>
-                  <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(255,255,255,0.04)", borderRadius: "20px", border: "1px solid rgba(255,255,255,0.08)", color: "var(--muted)", whiteSpace: "nowrap" }}>Neo-Noir</span>
-                  <span style={{ fontSize: "0.65rem", padding: "3px 8px", background: "rgba(255,255,255,0.04)", borderRadius: "20px", border: "1px solid rgba(255,255,255,0.08)", color: "var(--muted)", whiteSpace: "nowrap" }}>Mystery</span>
+                  <Badge className="whitespace-nowrap border-[rgba(245,197,24,0.28)] bg-[rgba(245,197,24,0.1)] px-2 py-[3px] text-[0.65rem] font-medium tracking-normal text-[var(--cinema-gold)]">
+                    Psychological Thriller
+                  </Badge>
+                  <Badge className="whitespace-nowrap border-white/[0.08] bg-white/[0.04] px-2 py-[3px] text-[0.65rem] font-medium tracking-normal text-[var(--muted)]">
+                    Neo-Noir
+                  </Badge>
+                  <Badge className="whitespace-nowrap border-white/[0.08] bg-white/[0.04] px-2 py-[3px] text-[0.65rem] font-medium tracking-normal text-[var(--muted)]">
+                    Mystery
+                  </Badge>
                 </div>
 
                 <div className="app-preview-featured">
@@ -303,24 +300,24 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
                     }}
                   />
                   <div className="app-preview-info">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <span className="app-preview-name" style={{ fontWeight: "700", color: "#fff", fontSize: "0.95rem" }}>Se7en (1995)</span>
-                      <span className="app-preview-score" style={{ whiteSpace: "nowrap", color: "var(--cinema-gold)", fontWeight: "700", fontSize: "0.85rem" }}>8.6 ★</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="app-preview-name text-[0.95rem] font-bold text-white">Se7en (1995)</span>
+                      <span className="app-preview-score whitespace-nowrap text-[0.85rem] font-bold text-[var(--cinema-gold)]">8.6 ★</span>
                     </div>
-                    <span className="app-preview-meta" style={{ fontSize: "0.75rem", color: "var(--muted)" }}>Crime, Thriller, Mystery • Dir. David Fincher</span>
-                    <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "4px" }}>
-                      <span style={{ fontSize: "0.68rem", padding: "2px 8px", background: "rgba(255, 255, 255, 0.08)", color: "#fafafa", borderRadius: "6px", fontWeight: "700", border: "1px solid rgba(255, 255, 255, 0.18)" }}>
+                    <span className="app-preview-meta text-[0.75rem] text-[var(--muted)]">Crime, Thriller, Mystery • Dir. David Fincher</span>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      <span className="rounded-[6px] border border-white/[0.18] bg-white/[0.08] px-2 py-0.5 text-[0.68rem] font-bold text-zinc-50">
                         Vector Similarity: 94% Match
                       </span>
-                      <span style={{ fontSize: "0.68rem", padding: "2px 8px", background: "rgba(16, 185, 129, 0.12)", color: "#34d399", borderRadius: "6px", fontWeight: "600", border: "1px solid rgba(16, 185, 129, 0.25)" }}>
+                      <span className="rounded-[6px] border border-emerald-500/25 bg-emerald-500/[0.12] px-2 py-0.5 text-[0.68rem] font-semibold text-emerald-400">
                         Multi-Hop KG Overlap
                       </span>
                     </div>
-                    <div style={{ background: "rgba(255, 255, 255, 0.04)", border: "1px solid rgba(255, 255, 255, 0.12)", borderRadius: "10px", padding: "8px 10px", marginTop: "6px" }}>
-                      <span style={{ fontSize: "0.7rem", fontWeight: "700", color: "#e4e4e7", display: "flex", alignItems: "center", gap: "4px" }}>
-                        <Sparkles size={11} style={{ flexShrink: 0 }} /> AI Neural Recommender Rationale
+                    <div className="mt-1.5 rounded-[10px] border border-white/[0.12] bg-white/[0.04] px-2.5 py-2">
+                      <span className="flex items-center gap-1 text-[0.7rem] font-bold text-zinc-200">
+                        <Sparkles size={11} className="shrink-0" /> AI Neural Recommender Rationale
                       </span>
-                      <p style={{ margin: "2px 0 0 0", fontSize: "0.75rem", lineHeight: "1.35", color: "rgba(255,255,255,0.75)" }}>
+                      <p className="mt-0.5 mb-0 text-[0.75rem] leading-[1.35] text-white/75">
                         High cosine proximity in thematic latent space; shares director style, grim detective cinematography, and psychological dissonance.
                       </p>
                     </div>
@@ -328,87 +325,53 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
                 </div>
 
                 <div className="app-preview-actions">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => onNavigate("profile")}
-                    style={{ flex: "1 1 130px", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", padding: "8px 12px", fontSize: "0.75rem", color: "#fff", cursor: "pointer", fontWeight: "600", whiteSpace: "nowrap" }}
+                    className="h-auto flex-[1_1_130px] rounded-[10px] border-white/[0.14] bg-white/[0.06] px-3 py-2 text-[0.75rem] font-semibold text-white"
                   >
                     + Add to Watchlist
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
                     onClick={() => onNavigate("search")}
-                    style={{ flex: "1 1 150px", background: "var(--accent)", border: "none", borderRadius: "10px", padding: "8px 12px", fontSize: "0.75rem", color: "var(--accent-ink)", fontWeight: "700", cursor: "pointer", boxShadow: "0 4px 14px rgba(250, 250, 250, 0.16)", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
+                    className="h-auto flex-[1_1_150px] gap-1.5 rounded-[10px] bg-[var(--accent)] px-3 py-2 text-[0.75rem] font-bold text-[var(--accent-ink)] shadow-[0_4px_14px_rgba(250,250,250,0.16)]"
                   >
                     <Sparkles size={13} aria-hidden="true" />
                     <span>Discover Similar Titles</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="hero-code" aria-label="API example code" style={{ margin: 0 }}>
+            <div className="hero-code m-0" aria-label="API example code">
               <div className="code-window-chrome" aria-hidden="true">
-                <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                <div className="flex items-center gap-1.5">
                   <span className="dot red" />
                   <span className="dot yellow" />
                   <span className="dot green" />
                 </div>
-                <div className="code-tabs" style={{ display: "flex", gap: "2px", marginLeft: "16px" }}>
-                  <button
-                    type="button"
-                    className={`code-tab-btn ${activeLang === "curl" ? "active" : ""}`}
-                    style={{
-                      background: activeLang === "curl" ? "rgba(255,255,255,0.06)" : "transparent",
-                      border: "none",
-                      color: activeLang === "curl" ? "#e3e0f8" : "#958da1",
-                      padding: "4px 10px",
-                      borderRadius: "6px",
-                      fontSize: "0.75rem",
-                      fontWeight: "600",
-                      cursor: "pointer"
-                    }}
-                    onClick={() => setActiveLang("curl")}
-                  >
-                    cURL
-                  </button>
-                  <button
-                    type="button"
-                    className={`code-tab-btn ${activeLang === "python" ? "active" : ""}`}
-                    style={{
-                      background: activeLang === "python" ? "rgba(255,255,255,0.06)" : "transparent",
-                      border: "none",
-                      color: activeLang === "python" ? "#e3e0f8" : "#958da1",
-                      padding: "4px 10px",
-                      borderRadius: "6px",
-                      fontSize: "0.75rem",
-                      fontWeight: "600",
-                      cursor: "pointer"
-                    }}
-                    onClick={() => setActiveLang("python")}
-                  >
-                    Python
-                  </button>
-                  <button
-                    type="button"
-                    className={`code-tab-btn ${activeLang === "js" ? "active" : ""}`}
-                    style={{
-                      background: activeLang === "js" ? "rgba(255,255,255,0.06)" : "transparent",
-                      border: "none",
-                      color: activeLang === "js" ? "#e3e0f8" : "#958da1",
-                      padding: "4px 10px",
-                      borderRadius: "6px",
-                      fontSize: "0.75rem",
-                      fontWeight: "600",
-                      cursor: "pointer"
-                    }}
-                    onClick={() => setActiveLang("js")}
-                  >
-                    Node.js
-                  </button>
+                <div className="code-tabs ml-4 flex gap-0.5">
+                  {CODE_LANG_TABS.map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={cn(
+                        "code-tab-btn cursor-pointer rounded-[6px] border-0 px-2.5 py-1 text-[0.75rem] font-semibold transition-colors",
+                        activeLang === id
+                          ? "active bg-white/[0.06] text-[#e3e0f8]"
+                          : "bg-transparent text-[#958da1] hover:text-[#e3e0f8]",
+                      )}
+                      onClick={() => setActiveLang(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
-              <pre className="code-block" style={{ minHeight: "260px" }}>
+              <pre className="code-block min-h-[260px]">
                 <code key={activeLang} className="fade-in-content">{codeSnippets[activeLang]}</code>
               </pre>
             </div>

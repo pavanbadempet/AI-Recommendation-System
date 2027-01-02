@@ -52,7 +52,7 @@ const checks = [
   { name: "raw `new Array(` calls", ok: newArrayCount === 0, actual: newArrayCount, limit: 0 },
   { name: "main.tsx line ceiling", ok: mainLines <= 1890, actual: mainLines, limit: "<= 1890" },
   { name: "styles.css !important ceiling", ok: importantCount <= 266, actual: importantCount, limit: "<= 266" },
-  { name: "inline style={{}} ceiling", ok: inlineStyleCount <= 185, actual: inlineStyleCount, limit: "<= 185" },
+  { name: "inline style={{}} ceiling", ok: inlineStyleCount <= 124, actual: inlineStyleCount, limit: "<= 124" },
 ];
 
 let failed = false;
