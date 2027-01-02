@@ -1,5 +1,5 @@
 /* eslint-disable no-console, @typescript-eslint/no-explicit-any */
-import * as ort from "onnxruntime-web";
+import * as ort from "onnxruntime-web/wasm";
 import { loadTitles } from "./api";
 import { WordPieceTokenizer } from "./tokenizer";
 import type { Movie, MovieTitle } from "./types";
@@ -26,6 +26,8 @@ let isLoaded = false;
  * Caches SBERT ONNX session and vocabulary in memory.
  */
 export async function initClientVectorEngine(): Promise<boolean> {
+  // Pure-Rust production serving handles vector search in ~3ms server-side without /movies/vectors.
+  if (import.meta.env.VITE_ENABLE_CLIENT_ONNX !== "true") return false;
   if (isLoaded) return true;
   if (isLoading) {
     while (isLoading) {

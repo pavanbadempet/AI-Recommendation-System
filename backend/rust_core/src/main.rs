@@ -1,4 +1,4 @@
-//! Pure Rust APEX Serving Engine (`apex_server`) built with Axum 0.7, Tokio, and Rayon.
+//! Pure Rust APEX Serving Engine (`apex_server`) built with Axum 0.8, Tokio, and Rayon.
 
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -225,11 +225,11 @@ fn build_app(state: Arc<AppState>) -> Router {
         .route("/health", get(routes::health_handler))
         // Recommendations & Personalization
         .route(
-            "/v1/recommendations/id/:id",
+            "/v1/recommendations/id/{id}",
             get(routes::get_recommendations_by_id_handler),
         )
         .route(
-            "/recommend/id/:id",
+            "/recommend/id/{id}",
             get(routes::get_recommendations_by_id_handler),
         )
         .route(
@@ -237,23 +237,23 @@ fn build_app(state: Arc<AppState>) -> Router {
             post(routes::post_recommendations_handler),
         )
         .route(
-            "/v1/recommendations/user/:user_id",
+            "/v1/recommendations/user/{user_id}",
             get(routes::get_user_recommendations_handler),
         )
         .route(
-            "/recommendations/user/:user_id",
+            "/recommendations/user/{user_id}",
             get(routes::get_user_recommendations_handler),
         )
         .route(
-            "/api/v1/recommendations/user/:user_id",
+            "/api/v1/recommendations/user/{user_id}",
             get(routes::get_user_recommendations_handler),
         )
         .route(
-            "/v1/recommendations/visually-similar/:id",
+            "/v1/recommendations/visually-similar/{id}",
             get(routes::get_visually_similar_recommendations_handler),
         )
         .route(
-            "/v1/recommendations/knowledge-graph/:id",
+            "/v1/recommendations/knowledge-graph/{id}",
             get(routes::get_knowledge_graph_recommendations_handler),
         )
         // Search
@@ -264,22 +264,22 @@ fn build_app(state: Arc<AppState>) -> Router {
         .route("/v1/catalog/browse", get(routes::get_catalog_handler))
         .route("/movies/titles", get(routes::get_movie_titles_handler))
         .route("/movies/showcase", get(routes::get_movie_showcase_handler))
-        .route("/movie/:id", get(routes::get_movie_by_id_handler))
-        .route("/movie/:id/trailer", get(routes::get_movie_trailer_handler))
-        .route("/movie/:id/enriched", get(routes::get_movie_enriched_handler))
+        .route("/movie/{id}", get(routes::get_movie_by_id_handler))
+        .route("/movie/{id}/trailer", get(routes::get_movie_trailer_handler))
+        .route("/movie/{id}/enriched", get(routes::get_movie_enriched_handler))
         .route(
-            "/v1/recommendations/id/:id/enriched",
+            "/v1/recommendations/id/{id}/enriched",
             get(routes::get_recommendations_by_id_handler),
         )
         // Telemetry Events & Behavior
         .route("/v1/events", post(routes::post_events_handler))
         .route("/v1/events/features", get(routes::get_events_features_handler))
-        .route("/v1/events/features/:user_id", get(routes::get_events_features_handler))
+        .route("/v1/events/features/{user_id}", get(routes::get_events_features_handler))
         // Video Cache Status & Streaming
-        .route("/v1/videos/cache-status/:youtube_id", get(routes::get_video_cache_status_handler))
-        .route("/videos/cache-status/:youtube_id", get(routes::get_video_cache_status_handler))
-        .route("/v1/videos/stream/:youtube_id", get(routes::get_video_stream_handler))
-        .route("/videos/stream/:youtube_id", get(routes::get_video_stream_handler))
+        .route("/v1/videos/cache-status/{youtube_id}", get(routes::get_video_cache_status_handler))
+        .route("/videos/cache-status/{youtube_id}", get(routes::get_video_cache_status_handler))
+        .route("/v1/videos/stream/{youtube_id}", get(routes::get_video_stream_handler))
+        .route("/videos/stream/{youtube_id}", get(routes::get_video_stream_handler))
         // Authentication
         .route("/v1/auth/token", post(routes::post_auth_token_handler))
         .route("/api/v1/auth/token", post(routes::post_auth_token_handler))
@@ -324,7 +324,10 @@ fn build_app(state: Arc<AppState>) -> Router {
 
     app.fallback(spa_or_404_handler)
         .layer(RequestBodyLimitLayer::new(MAX_REQUEST_BODY_BYTES))
-        .layer(TimeoutLayer::new(Duration::from_secs(REQUEST_TIMEOUT_SECS)))
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(REQUEST_TIMEOUT_SECS),
+        ))
         .layer(CompressionLayer::new())
         .layer(SetResponseHeaderLayer::if_not_present(
             header::X_CONTENT_TYPE_OPTIONS,
@@ -343,7 +346,7 @@ fn build_app(state: Arc<AppState>) -> Router {
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     init_tracing();
-    tracing::info!("starting pure Rust APEX serving backend (Axum 0.7 + Tokio + Rayon + mimalloc)");
+    tracing::info!("starting pure Rust APEX serving backend (Axum 0.8 + Tokio + Rayon + mimalloc)");
 
     // Initialize shared state and load datasets
     let state = AppState::init().map_err(|e| {
