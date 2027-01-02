@@ -1,8 +1,11 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
 import { queryClient } from "./lib/queryClient";
+import { getPageFromPath, getRouterBasename, isAppShellPage, pageToPath, type SearchMode } from "./lib/routes";
 import { initWebVitals } from "./lib/webVitals";
+import { useAppStore } from "./store/useAppStore";
 import {
   Activity,
   BarChart3,
@@ -53,7 +56,6 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import {
   safeGetLocalStorage,
   safeSetLocalStorage,
-  safeRemoveLocalStorage,
   safeGetSessionStorage,
   safeSetSessionStorage,
 } from "./storage";
@@ -92,49 +94,14 @@ const LATEST_STORAGE_KEY = "nova_cached_latest_movies_v1";
 const TITLE_CATALOG_LIMIT = 5000;
 
 import { KNOWN_TRAILERS } from "./trailers";
-export { KNOWN_TRAILERS };
+export { KNOWN_TRAILERS, getPageFromPath, pageToPath };
 
-type SearchMode = "title" | "semantic";
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 type SelectionSource = "title_search" | "semantic_search" | "search_result" | "recommendation_card" | "recent_pick";
-
-export function getPageFromPath(pathname: string): AppPage {
-  const clean = pathname.toLowerCase().replace(/\/+$/, "") || "/";
-  if (clean === "/search") return "search";
-  if (clean === "/discover") return "search";
-  if (clean === "/3d-galaxy" || clean === "/vector-space" || clean === "/galaxy") return "vector-space";
-  if (clean === "/data-platform" || clean === "/platform" || clean === "/pipeline") return "data-platform";
-  if (clean === "/watchlist" || clean === "/profile") return "profile";
-  if (clean === "/dashboard") return "dashboard";
-  if (clean === "/knowledge-graph" || clean === "/graph") return "knowledge-graph";
-  if (clean === "/evaluation" || clean === "/eval") return "evaluation";
-  if (clean === "/admin") return "admin";
-  if (clean === "/landing") return "landing";
-  if (clean === "/signup") return "signup";
-  if (clean === "/pricing") return "pricing";
-  if (clean === "/getting-started") return "getting-started";
-  if (clean === "/status") return "status";
-  return "home";
-}
-
-export function pageToPath(targetPage: AppPage, searchMode?: SearchMode): string {
-  switch (targetPage) {
-    case "home": return "/";
-    case "search": return searchMode === "semantic" ? "/discover" : "/search";
-    case "vector-space": return "/3d-galaxy";
-    case "data-platform": return "/data-platform";
-    case "profile": return "/watchlist";
-    case "dashboard": return "/dashboard";
-    case "knowledge-graph": return "/knowledge-graph";
-    case "evaluation": return "/evaluation";
-    case "admin": return "/admin";
-    case "landing": return "/landing";
-    case "signup": return "/signup";
-    case "pricing": return "/pricing";
-    case "getting-started": return "/getting-started";
-    case "status": return "/status";
-    default: return "/";
-  }
-}
 
 function loadCachedShowcaseMovies(): Movie[] {
   try {
@@ -210,14 +177,28 @@ function getSessionId(): string {
 }
 
 function App() {
-  const [token, setToken] = React.useState<string | null>(() => safeGetLocalStorage("nova_jwt_token"));
-  const [username, setUsername] = React.useState<string | null>(() => safeGetLocalStorage("nova_username"));
-  const [page, setPage] = React.useState<AppPage>(() => typeof window !== "undefined" ? getPageFromPath(window.location.pathname) : "home");
-  const [showAuthModal, setShowAuthModal] = React.useState(false);
-  const [showPalette, setShowPalette] = React.useState(false);
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const page = React.useMemo(() => getPageFromPath(location.pathname), [location.pathname]);
+  const {
+    token,
+    username,
+    showAuthModal,
+    showPalette,
+    showMoreDrawer,
+    dialogMovie,
+    mode,
+    setAuth,
+    logout,
+    setShowAuthModal,
+    setShowPalette,
+    togglePalette,
+    setShowMoreDrawer,
+    setDialogMovie,
+    setMode,
+  } = useAppStore();
   const [titles, setTitles] = React.useState<MovieTitle[]>([]);
   const [titleQuery, setTitleQuery] = React.useState("");
-  const [mode, setMode] = React.useState<SearchMode>("title");
   const [selectedMovie, setSelectedMovie] = React.useState<Movie | null>(null);
   const [results, setResults] = React.useState<Movie[]>([]);
   const [resultsKind, setResultsKind] = React.useState<ResultsKind>("idle");
@@ -239,7 +220,6 @@ function App() {
   const [feedbackNotice, setFeedbackNotice] = React.useState("");
   const [lastRecommendationRequestId, setLastRecommendationRequestId] = React.useState<string | null>(null);
   const [recommendationSource, setRecommendationSource] = React.useState<Movie | null>(null);
-  const [dialogMovie, setDialogMovie] = React.useState<Movie | null>(null);
   const [titleSelectOpen, setTitleSelectOpen] = React.useState(false);
   const [homeMovies, setHomeMovies] = React.useState<Movie[]>(() => loadCachedShowcaseMovies());
   const [homeHeroIndex, setHomeHeroIndex] = React.useState(() => {
@@ -256,12 +236,12 @@ function App() {
     function handleSpotlightShortcut(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setShowPalette((prev) => !prev);
+        togglePalette();
       }
     }
     window.addEventListener("keydown", handleSpotlightShortcut);
     return () => window.removeEventListener("keydown", handleSpotlightShortcut);
-  }, []);
+  }, [togglePalette]);
   const [homeLoading, setHomeLoading] = React.useState(false);
   const [homeError, setHomeError] = React.useState("");
   const [forYouMovies, setForYouMovies] = React.useState<Movie[]>([]);
@@ -271,14 +251,12 @@ function App() {
   const [homeMode, setHomeMode] = React.useState<"foryou" | "latest" | "trending">(() => loadRecentMovies().length > 0 ? "foryou" : "trending");
   const [sessionId] = React.useState(() => getSessionId());
   const [isMobileViewport, setIsMobileViewport] = React.useState(() => typeof window !== "undefined" ? window.innerWidth <= 768 : false);
-  const [showMoreDrawer, setShowMoreDrawer] = React.useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = React.useState<BeforeInstallPromptEvent | null>(null);
 
   React.useEffect(() => {
     function handleInstallPrompt(e: Event) {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
     }
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
     return () => window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
@@ -842,21 +820,15 @@ function App() {
   }
 
   const navigateTo = React.useCallback((targetPage: AppPage, options?: { mode?: SearchMode; replace?: boolean }) => {
-    setPage(targetPage);
     setDialogMovie(null);
     setTitleSelectOpen(false);
-    if (targetPage === "search" && options?.mode) {
-      setMode(options.mode);
+    const nextMode = targetPage === "search" && options?.mode ? options.mode : undefined;
+    if (nextMode) {
+      setMode(nextMode);
     }
-    const path = pageToPath(targetPage, options?.mode || (targetPage === "search" ? mode : undefined));
-    if (typeof window !== "undefined" && window.history) {
-      if (options?.replace) {
-        window.history.replaceState({ page: targetPage, mode: options?.mode }, "", path);
-      } else {
-        window.history.pushState({ page: targetPage, mode: options?.mode }, "", path);
-      }
-    }
-  }, [mode]);
+    const path = pageToPath(targetPage, nextMode || (targetPage === "search" ? mode : undefined));
+    routerNavigate(path, { replace: options?.replace });
+  }, [mode, routerNavigate, setDialogMovie, setMode]);
 
   function openHome() {
     navigateTo("home");
@@ -880,41 +852,9 @@ function App() {
     }
   }
 
-  // Browser back/forward button support
-  React.useEffect(() => {
-    function handlePopState(event: PopStateEvent) {
-      const state = event.state;
-      if (state?.page) {
-        setPage(state.page);
-        if (state.mode) setMode(state.mode);
-        setDialogMovie(null);
-      } else if (typeof window !== "undefined") {
-        const pageFromPath = getPageFromPath(window.location.pathname);
-        setPage(pageFromPath);
-        setDialogMovie(null);
-      }
-    }
-    window.addEventListener("popstate", handlePopState);
-    if (typeof window !== "undefined" && window.history) {
-      const initialPath = pageToPath(page, mode);
-      window.history.replaceState({ page, mode }, "", initialPath);
-    }
-    return () => window.removeEventListener("popstate", handlePopState);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const catalogValue = platform?.movie_count || titles.length;
   const rankerValue = platform?.ranker?.available ? "Learned" : "Hybrid";
-  const innerPages: AppPage[] = [
-    "vector-space",
-    "data-platform",
-    "dashboard",
-    "knowledge-graph",
-    "evaluation",
-    "profile",
-    "admin",
-  ];
-  const isAppPage = ["home", "search", ...innerPages].includes(page);
+  const isAppPage = isAppShellPage(page);
 
   // ── Full-screen marketing pages (no app shell) ───────────────────────────
   if (page === "landing") {
@@ -929,7 +869,7 @@ function App() {
       <React.Suspense fallback={<SuspenseFallback />}>
         <SignupPage
           onNavigate={(p) => navigateTo(p as AppPage)}
-          onLoginSuccess={(tok, user) => { setToken(tok); setUsername(user); }}
+          onLoginSuccess={setAuth}
         />
       </React.Suspense>
     );
@@ -1318,11 +1258,7 @@ function App() {
                     className="sheet-link-btn logout"
                     type="button"
                     onClick={() => {
-                      safeRemoveLocalStorage("nova_jwt_token");
-                      safeRemoveLocalStorage("nova_username");
-                      setToken(null);
-                      setUsername(null);
-                      setShowMoreDrawer(false);
+                      logout();
                       openHome();
                     }}
                   >
@@ -1359,7 +1295,7 @@ function App() {
         )}
         {showAuthModal && (
           <AuthModal
-            onLogin={(tok, user) => { setToken(tok); setUsername(user); setShowAuthModal(false); }}
+            onLogin={setAuth}
             onClose={() => setShowAuthModal(false)}
           />
         )}
@@ -1522,10 +1458,7 @@ function App() {
                   className="logout-btn"
                   type="button"
                   onClick={() => {
-                    safeRemoveLocalStorage("nova_jwt_token");
-                    safeRemoveLocalStorage("nova_username");
-                    setToken(null);
-                    setUsername(null);
+                    logout();
                     openHome();
                   }}
                   title="Logout"
@@ -1906,7 +1839,7 @@ function App() {
         />
         {showAuthModal && (
           <AuthModal
-            onLogin={(tok, user) => { setToken(tok); setUsername(user); setShowAuthModal(false); }}
+            onLogin={setAuth}
             onClose={() => setShowAuthModal(false)}
           />
         )}
@@ -1924,7 +1857,9 @@ if (rootElement) {
     <React.StrictMode>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <App />
+          <BrowserRouter basename={getRouterBasename(import.meta.env.BASE_URL)}>
+            <App />
+          </BrowserRouter>
         </QueryClientProvider>
       </ErrorBoundary>
     </React.StrictMode>,
