@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-BHe-jwch.js";import{$ as t,K as n,O as r,V as i,_ as a,b as o,ft as s,it as c,lt as l,nt as u,r as d,vt as f,w as p,yt as m}from"./lucide-D92qD6r_.js";import{t as h}from"./react-Bmgr9UeO.js";import{c as g,d as _,f as v,l as y,n as b,s as x}from"./index-BmBxeXZ3.js";var S=e(m(),1),C=h(),w=`-- 1. Silver Dimension Table with Delta Liquid Clustering
+import{r as e}from"./rolldown-runtime-BHe-jwch.js";import{$ as t,K as n,O as r,V as i,_ as a,b as o,ft as s,it as c,lt as l,nt as u,r as d,vt as f,w as p,yt as m}from"./lucide-D92qD6r_.js";import{t as h}from"./react-Bmgr9UeO.js";import{c as g,d as _,f as v,l as y,n as b,s as x}from"./index-CM2msz_T.js";var S=e(m(),1),C=h(),w=`-- 1. Silver Dimension Table with Delta Liquid Clustering
 CREATE TABLE IF NOT EXISTS apex.silver.dim_movies (
     movie_id INT NOT NULL,
     title STRING NOT NULL,
