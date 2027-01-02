@@ -1,4 +1,6 @@
 //! High-performance SIMD & parallel vector similarity kernels.
+// SAFETY: AVX2 intrinsics are gated behind runtime CPU feature checks (`is_x86_feature_detected!`).
+#![allow(unsafe_code)]
 
 /// Portable fallback calculating the dot product of two f32 slices
 /// using 8-way loop unrolling for LLVM auto-vectorization.

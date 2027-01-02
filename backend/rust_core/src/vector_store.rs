@@ -1,4 +1,6 @@
 //! Zero-copy memory-mapped NPY vector store and Rayon parallel SIMD search.
+// SAFETY: Read-only `memmap2::Mmap` backing immutable, bounds-checked row slices for concurrent search.
+#![allow(unsafe_code)]
 
 use memmap2::Mmap;
 use rayon::prelude::*;

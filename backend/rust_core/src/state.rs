@@ -1,14 +1,54 @@
 //! Shared application state holding memory-mapped vector store, metadata catalog, and event buffer.
 
+use moka::sync::Cache;
+use moka::Expiry;
 use parking_lot::RwLock;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::catalog::MovieCatalog;
+use crate::routes::CandidateMovie;
 use crate::vector_store::{find_candidate_file, VectorStore};
+
+const TRAILER_CACHE_CAPACITY: u64 = 10_000;
+const TRAILER_HIT_TTL: Duration = Duration::from_secs(6 * 3600);
+const TRAILER_MISS_TTL: Duration = Duration::from_secs(300);
+const REC_CACHE_CAPACITY: u64 = 4_096;
+const REC_CACHE_TTL: Duration = Duration::from_secs(3600);
+
+struct TrailerExpiry;
+
+impl Expiry<i64, Option<String>> for TrailerExpiry {
+    fn expire_after_create(
+        &self,
+        _key: &i64,
+        value: &Option<String>,
+        _created_at: Instant,
+    ) -> Option<Duration> {
+        Some(if value.is_some() {
+            TRAILER_HIT_TTL
+        } else {
+            TRAILER_MISS_TTL
+        })
+    }
+}
+
+pub fn build_trailer_cache() -> Cache<i64, Option<String>> {
+    Cache::builder()
+        .max_capacity(TRAILER_CACHE_CAPACITY)
+        .expire_after(TrailerExpiry)
+        .build()
+}
+
+pub fn build_rec_cache() -> Cache<(i64, usize), Arc<Vec<CandidateMovie>>> {
+    Cache::builder()
+        .max_capacity(REC_CACHE_CAPACITY)
+        .time_to_live(REC_CACHE_TTL)
+        .build()
+}
 
 /// Telemetry event recorded by user interactions.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -114,7 +154,8 @@ pub struct AppState {
     pub user_profiles: RwLock<HashMap<String, UserProfile>>,
     pub metrics: ServerMetrics,
     pub tmdb_api_key: Option<String>,
-    pub tmdb_trailer_cache: RwLock<HashMap<i64, Option<String>>>,
+    pub tmdb_trailer_cache: Cache<i64, Option<String>>,
+    pub rec_cache: Cache<(i64, usize), Arc<Vec<CandidateMovie>>>,
     pub http_client: reqwest::Client,
     pub db_pool: Option<sqlx::PgPool>,
     #[allow(dead_code)]
@@ -197,7 +238,8 @@ impl AppState {
             .build()
             .unwrap_or_else(|_| reqwest::Client::new());
 
-        let tmdb_trailer_cache = RwLock::new(HashMap::new());
+        let tmdb_trailer_cache = build_trailer_cache();
+        let rec_cache = build_rec_cache();
 
         let db_pool = match std::env::var("DATABASE_URL") {
             Ok(url) if !url.trim().is_empty() => {
@@ -234,6 +276,7 @@ impl AppState {
             metrics,
             tmdb_api_key,
             tmdb_trailer_cache,
+            rec_cache,
             http_client,
             db_pool,
             start_time,
@@ -250,7 +293,8 @@ impl AppState {
             user_profiles: RwLock::new(self.user_profiles.read().clone()),
             metrics: ServerMetrics::default(),
             tmdb_api_key: self.tmdb_api_key.clone(),
-            tmdb_trailer_cache: RwLock::new(self.tmdb_trailer_cache.read().clone()),
+            tmdb_trailer_cache: self.tmdb_trailer_cache.clone(),
+            rec_cache: self.rec_cache.clone(),
             http_client: self.http_client.clone(),
             db_pool: pool,
             start_time: self.start_time,
@@ -281,7 +325,7 @@ mod tests {
     fn test_app_state_init_always_succeeds() {
         let state = AppState::init().expect("AppState::init must always succeed via fallback if files are missing");
         assert!(state.vector_store.num_movies > 0);
-        assert!(state.catalog.movies.len() > 0);
+        assert!(!state.catalog.movies.is_empty());
         assert_eq!(state.vector_store.num_movies, state.catalog.movies.len());
     }
 
@@ -319,5 +363,22 @@ mod tests {
         assert_eq!(profile.total_interactions(), 3);
         assert_eq!(profile.rated_movies.len(), 1);
         assert_eq!(profile.rated_movies[0], (155, 4.5));
+    }
+
+    #[test]
+    fn test_bounded_caches_store_and_return_entries() {
+        let state = AppState::init().expect("AppState::init failed");
+        state.tmdb_trailer_cache.insert(550, Some("qtRKdVHc-cE".to_string()));
+        state.tmdb_trailer_cache.insert(999999, None);
+        assert_eq!(
+            state.tmdb_trailer_cache.get(&550),
+            Some(Some("qtRKdVHc-cE".to_string()))
+        );
+        assert_eq!(state.tmdb_trailer_cache.get(&999999), Some(None));
+
+        let cached_recs = Arc::new(Vec::new());
+        state.rec_cache.insert((550, 5), Arc::clone(&cached_recs));
+        assert!(state.rec_cache.get(&(550, 5)).is_some());
+        assert!(state.rec_cache.get(&(550, 10)).is_none());
     }
 }

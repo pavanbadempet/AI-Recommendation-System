@@ -91,7 +91,7 @@ pub struct HealthResponse {
     pub uptime_seconds: u64,
 }
 
-#[derive(Deserialize, Debug, Default)]
+#[derive(Deserialize, Debug, Default, Clone)]
 pub struct RecQueryParams {
     pub n: Option<usize>,
     pub top_k: Option<usize>,
@@ -568,18 +568,32 @@ pub async fn get_recommendations_by_id_handler(
     };
 
     let query_movie_meta = state.catalog.get_by_row(query_row).cloned();
-    let query_vector = state.vector_store.get_vector(query_row);
-
-    let recommendations = compute_hybrid_reranked_recommendations(
-        &state,
-        query_vector,
-        Some(query_row),
-        query_movie_meta.as_ref(),
-        limit,
-    );
+    let recommendations = if let Some(cached) = state.rec_cache.get(&(movie_id, limit)) {
+        (*cached).clone()
+    } else {
+        let query_vector = state.vector_store.get_vector(query_row);
+        let computed = compute_hybrid_reranked_recommendations(
+            &state,
+            query_vector,
+            Some(query_row),
+            query_movie_meta.as_ref(),
+            limit,
+        );
+        state
+            .rec_cache
+            .insert((movie_id, limit), Arc::new(computed.clone()));
+        computed
+    };
 
     let latency_ms = (t0.elapsed().as_secs_f64() * 1000.0 * 100.0).round() / 100.0;
-    let request_id = format!("req_{}_{}", movie_id, SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis());
+    let request_id = format!(
+        "req_{}_{}",
+        movie_id,
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis()
+    );
 
     let mut headers = HeaderMap::new();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
@@ -886,15 +900,12 @@ pub async fn get_movie_showcase_handler(
     let showcase_len = state.catalog.showcase_movies.len();
     let end = limit.min(showcase_len);
     let mut slice = state.catalog.showcase_movies[..end].to_vec();
-    {
-        let cache = state.tmdb_trailer_cache.read();
-        for m in &mut slice {
-            if m.trailer_key.is_none() {
-                if let Some(Some(ref key)) = cache.get(&m.id) {
-                    m.trailer_key = Some(key.clone());
-                } else if let Some(known) = crate::catalog::get_known_trailer(m.id) {
-                    m.trailer_key = Some(known.to_string());
-                }
+    for m in &mut slice {
+        if m.trailer_key.is_none() {
+            if let Some(Some(key)) = state.tmdb_trailer_cache.get(&m.id) {
+                m.trailer_key = Some(key);
+            } else if let Some(known) = crate::catalog::get_known_trailer(m.id) {
+                m.trailer_key = Some(known.to_string());
             }
         }
     }
@@ -942,16 +953,13 @@ pub async fn resolve_movie_trailer(
 
     // 2. Check known static dictionary
     if let Some(known) = crate::catalog::get_known_trailer(movie_id) {
-        state.tmdb_trailer_cache.write().insert(movie_id, Some(known.to_string()));
+        state.tmdb_trailer_cache.insert(movie_id, Some(known.to_string()));
         return Some(known.to_string());
     }
 
-    // 3. Check in-memory trailer cache
-    {
-        let cache = state.tmdb_trailer_cache.read();
-        if let Some(entry) = cache.get(&movie_id) {
-            return entry.clone();
-        }
+    // 3. Check bounded TTL trailer cache
+    if let Some(entry) = state.tmdb_trailer_cache.get(&movie_id) {
+        return entry;
     }
 
     // 4. Fetch from TMDB API
@@ -1022,7 +1030,7 @@ pub async fn resolve_movie_trailer(
         None
     };
 
-    state.tmdb_trailer_cache.write().insert(movie_id, key_opt.clone());
+    state.tmdb_trailer_cache.insert(movie_id, key_opt.clone());
     key_opt
 }
 
@@ -1154,8 +1162,8 @@ pub async fn post_events_handler(
 
     if let Some(pool) = state.db_pool.clone() {
         let db_event_id = event_id.clone();
-        let db_user_id = user_id.clone();
-        let db_event_type = event_type.clone();
+        let db_user_id = user_id;
+        let db_event_type = event_type;
         let db_movie_id = movie_id;
         let db_rating = payload.rating;
 
@@ -2125,13 +2133,48 @@ mod tests {
     #[tokio::test]
     async fn test_get_video_cache_status_not_cached() {
         let res = get_video_cache_status_handler(AxumPath("nonexistent_id_xyz".to_string())).await;
-        assert_eq!(res.0.cached, false);
+        assert!(!res.0.cached);
     }
 
     #[tokio::test]
     async fn test_get_video_stream_handler_not_found() {
         let res = get_video_stream_handler(AxumPath("nonexistent_id_xyz".to_string())).await;
         assert_eq!(res.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn test_get_recommendations_by_id_populates_rec_cache() {
+        let state = AppState::init().expect("state init");
+        let first_id = state.catalog.movies[0].id;
+        let params = RecQueryParams {
+            n: Some(3),
+            ..Default::default()
+        };
+        assert!(state.rec_cache.get(&(first_id, 3)).is_none());
+        let first = get_recommendations_by_id_handler(
+            State(Arc::clone(&state)),
+            AxumPath(first_id.to_string()),
+            Query(params.clone()),
+        )
+        .await;
+        assert_eq!(first.status(), StatusCode::OK);
+        let cached = state
+            .rec_cache
+            .get(&(first_id, 3))
+            .expect("rec_cache should store computed recommendations");
+        let second = get_recommendations_by_id_handler(
+            State(Arc::clone(&state)),
+            AxumPath(first_id.to_string()),
+            Query(params),
+        )
+        .await;
+        assert_eq!(second.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(second.into_body(), 1024 * 1024)
+            .await
+            .expect("body bytes");
+        let parsed: serde_json::Value = serde_json::from_slice(&body).expect("valid json");
+        let returned_len = parsed["recommendations"].as_array().map(|a| a.len()).unwrap_or(0);
+        assert_eq!(returned_len, cached.len());
     }
 
     #[tokio::test]
