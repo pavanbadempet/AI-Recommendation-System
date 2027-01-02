@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::catalog::MovieCatalog;
-use crate::routes::CandidateMovie;
+use crate::api::CandidateMovie;
 use crate::vector_store::{find_candidate_file, VectorStore};
 
 const TRAILER_CACHE_CAPACITY: u64 = 10_000;

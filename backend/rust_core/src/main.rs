@@ -4,7 +4,7 @@
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 mod catalog;
-mod routes;
+mod api;
 mod simd;
 mod state;
 mod vector_store;
@@ -221,91 +221,91 @@ fn build_app(state: Arc<AppState>) -> Router {
 
     let mut app = Router::new()
         // Metadata & Health
-        .route("/", get(routes::root_handler))
-        .route("/health", get(routes::health_handler))
+        .route("/", get(api::root_handler))
+        .route("/health", get(api::health_handler))
         // Recommendations & Personalization
         .route(
             "/v1/recommendations/id/{id}",
-            get(routes::get_recommendations_by_id_handler),
+            get(api::get_recommendations_by_id_handler),
         )
         .route(
             "/recommend/id/{id}",
-            get(routes::get_recommendations_by_id_handler),
+            get(api::get_recommendations_by_id_handler),
         )
         .route(
             "/v1/recommendations",
-            post(routes::post_recommendations_handler),
+            post(api::post_recommendations_handler),
         )
         .route(
             "/v1/recommendations/user/{user_id}",
-            get(routes::get_user_recommendations_handler),
+            get(api::get_user_recommendations_handler),
         )
         .route(
             "/recommendations/user/{user_id}",
-            get(routes::get_user_recommendations_handler),
+            get(api::get_user_recommendations_handler),
         )
         .route(
             "/api/v1/recommendations/user/{user_id}",
-            get(routes::get_user_recommendations_handler),
+            get(api::get_user_recommendations_handler),
         )
         .route(
             "/v1/recommendations/visually-similar/{id}",
-            get(routes::get_visually_similar_recommendations_handler),
+            get(api::get_visually_similar_recommendations_handler),
         )
         .route(
             "/v1/recommendations/knowledge-graph/{id}",
-            get(routes::get_knowledge_graph_recommendations_handler),
+            get(api::get_knowledge_graph_recommendations_handler),
         )
         // Search
-        .route("/v1/search", get(routes::get_search_handler).post(routes::post_search_handler))
-        .route("/v1/search/ai", get(routes::get_ai_search_handler))
+        .route("/v1/search", get(api::get_search_handler).post(api::post_search_handler))
+        .route("/v1/search/ai", get(api::get_ai_search_handler))
         // Catalog & Titles
-        .route("/v1/catalog", get(routes::get_catalog_handler))
-        .route("/v1/catalog/browse", get(routes::get_catalog_handler))
-        .route("/movies/titles", get(routes::get_movie_titles_handler))
-        .route("/movies/showcase", get(routes::get_movie_showcase_handler))
-        .route("/movie/{id}", get(routes::get_movie_by_id_handler))
-        .route("/movie/{id}/trailer", get(routes::get_movie_trailer_handler))
-        .route("/movie/{id}/enriched", get(routes::get_movie_enriched_handler))
+        .route("/v1/catalog", get(api::get_catalog_handler))
+        .route("/v1/catalog/browse", get(api::get_catalog_handler))
+        .route("/movies/titles", get(api::get_movie_titles_handler))
+        .route("/movies/showcase", get(api::get_movie_showcase_handler))
+        .route("/movie/{id}", get(api::get_movie_by_id_handler))
+        .route("/movie/{id}/trailer", get(api::get_movie_trailer_handler))
+        .route("/movie/{id}/enriched", get(api::get_movie_enriched_handler))
         .route(
             "/v1/recommendations/id/{id}/enriched",
-            get(routes::get_recommendations_by_id_handler),
+            get(api::get_recommendations_by_id_handler),
         )
         // Telemetry Events & Behavior
-        .route("/v1/events", post(routes::post_events_handler))
-        .route("/v1/events/features", get(routes::get_events_features_handler))
-        .route("/v1/events/features/{user_id}", get(routes::get_events_features_handler))
+        .route("/v1/events", post(api::post_events_handler))
+        .route("/v1/events/features", get(api::get_events_features_handler))
+        .route("/v1/events/features/{user_id}", get(api::get_events_features_handler))
         // Video Cache Status & Streaming
-        .route("/v1/videos/cache-status/{youtube_id}", get(routes::get_video_cache_status_handler))
-        .route("/videos/cache-status/{youtube_id}", get(routes::get_video_cache_status_handler))
-        .route("/v1/videos/stream/{youtube_id}", get(routes::get_video_stream_handler))
-        .route("/videos/stream/{youtube_id}", get(routes::get_video_stream_handler))
+        .route("/v1/videos/cache-status/{youtube_id}", get(api::get_video_cache_status_handler))
+        .route("/videos/cache-status/{youtube_id}", get(api::get_video_cache_status_handler))
+        .route("/v1/videos/stream/{youtube_id}", get(api::get_video_stream_handler))
+        .route("/videos/stream/{youtube_id}", get(api::get_video_stream_handler))
         // Authentication
-        .route("/v1/auth/token", post(routes::post_auth_token_handler))
-        .route("/api/v1/auth/token", post(routes::post_auth_token_handler))
-        .route("/auth/token", post(routes::post_auth_token_handler))
-        .route("/v1/auth/login", post(routes::post_auth_login_handler))
-        .route("/api/v1/auth/login", post(routes::post_auth_login_handler))
-        .route("/auth/login", post(routes::post_auth_login_handler))
-        .route("/v1/auth/register", post(routes::post_auth_register_handler))
-        .route("/api/v1/auth/register", post(routes::post_auth_register_handler))
-        .route("/auth/register", post(routes::post_auth_register_handler))
+        .route("/v1/auth/token", post(api::post_auth_token_handler))
+        .route("/api/v1/auth/token", post(api::post_auth_token_handler))
+        .route("/auth/token", post(api::post_auth_token_handler))
+        .route("/v1/auth/login", post(api::post_auth_login_handler))
+        .route("/api/v1/auth/login", post(api::post_auth_login_handler))
+        .route("/auth/login", post(api::post_auth_login_handler))
+        .route("/v1/auth/register", post(api::post_auth_register_handler))
+        .route("/api/v1/auth/register", post(api::post_auth_register_handler))
+        .route("/auth/register", post(api::post_auth_register_handler))
         // Platform, System & Benchmarks
-        .route("/v1/platform/status", get(routes::get_platform_status_handler))
-        .route("/v1/platform/readiness", get(routes::get_platform_readiness_handler))
-        .route("/v1/platform/slo", get(routes::get_platform_slo_handler))
-        .route("/v1/artifacts/health", get(routes::get_artifact_health_handler))
-        .route("/v1/admin/status", get(routes::get_admin_status_handler))
+        .route("/v1/platform/status", get(api::get_platform_status_handler))
+        .route("/v1/platform/readiness", get(api::get_platform_readiness_handler))
+        .route("/v1/platform/slo", get(api::get_platform_slo_handler))
+        .route("/v1/artifacts/health", get(api::get_artifact_health_handler))
+        .route("/v1/admin/status", get(api::get_admin_status_handler))
         .route(
             "/v1/evaluation/benchmark",
-            get(routes::get_evaluation_benchmark_handler),
+            get(api::get_evaluation_benchmark_handler),
         )
         .route(
             "/v1/evaluation/semantic-benchmark",
-            get(routes::get_semantic_benchmark_handler),
+            get(api::get_semantic_benchmark_handler),
         )
-        .route("/v1/billing/usage", get(routes::get_billing_usage_handler))
-        .route("/v1/pipeline/run", post(routes::post_pipeline_run_handler))
+        .route("/v1/billing/usage", get(api::get_billing_usage_handler))
+        .route("/v1/pipeline/run", post(api::post_pipeline_run_handler))
         .with_state(Arc::clone(&state));
 
     if let Some(dist_dir) = resolve_static_dir() {
