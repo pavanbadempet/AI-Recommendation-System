@@ -151,7 +151,7 @@ pub async fn get_movie_by_id_handler(
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct TrailerResponse {
     pub trailer_key: Option<String>,
 }

@@ -402,3 +402,54 @@ use crate::state::{AppState, EventRecord};
         let res3 = post_events_handler(State(state.clone()), Json(payload3)).await;
         assert_eq!(res3.status(), StatusCode::BAD_REQUEST);
     }
+
+    #[tokio::test]
+    async fn test_openapi_spec_handler_emits_valid_schema() {
+        let res = get_openapi_spec_handler().await;
+        assert_eq!(res.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(res.into_body(), 2 * 1024 * 1024)
+            .await
+            .expect("openapi body");
+        let spec: serde_json::Value = serde_json::from_slice(&body).expect("valid openapi json");
+        assert!(
+            spec["openapi"].as_str().unwrap_or("").starts_with("3.1"),
+            "expected OpenAPI 3.1.x, got {:?}",
+            spec["openapi"]
+        );
+        for required_path in [
+            "/health",
+            "/v1/recommendations/id/{id}",
+            "/v1/search",
+            "/movies/titles",
+            "/v1/platform/status",
+            "/v1/platform/readiness",
+            "/v1/artifacts/health",
+            "/v1/evaluation/semantic-benchmark",
+        ] {
+            assert!(
+                spec["paths"].get(required_path).is_some(),
+                "missing OpenAPI path {}",
+                required_path
+            );
+        }
+        for required_schema in [
+            "HealthResponse",
+            "RecommendationResponse",
+            "CandidateMovie",
+            "MovieMetadata",
+            "MovieTitleEntry",
+            "PlatformStatusResponse",
+            "PlatformReadinessResponse",
+            "ArtifactHealthResponse",
+            "SemanticBenchmarkResponse",
+            "SloResponse",
+            "EventPayload",
+            "AuthResponse",
+        ] {
+            assert!(
+                spec["components"]["schemas"].get(required_schema).is_some(),
+                "missing OpenAPI schema {}",
+                required_schema
+            );
+        }
+    }

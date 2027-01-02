@@ -306,6 +306,8 @@ fn build_app(state: Arc<AppState>) -> Router {
         )
         .route("/v1/billing/usage", get(api::get_billing_usage_handler))
         .route("/v1/pipeline/run", post(api::post_pipeline_run_handler))
+        .route("/openapi.json", get(api::get_openapi_spec_handler))
+        .route("/v1/openapi.json", get(api::get_openapi_spec_handler))
         .with_state(Arc::clone(&state));
 
     if let Some(dist_dir) = resolve_static_dir() {

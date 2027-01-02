@@ -51,7 +51,7 @@ where
 }
 
 /// Full metadata representation for a movie item.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct MovieMetadata {
     pub id: i64,
     pub title: String,
@@ -74,14 +74,14 @@ pub struct MovieMetadata {
 }
 
 /// Simplified title entry for autocomplete endpoints.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct MovieTitleEntry {
     pub id: i64,
     pub title: String,
 }
 
 /// Search match candidate item.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct MovieSearchResult {
     pub id: i64,
     pub title: String,

@@ -58,7 +58,7 @@ pub fn record_metric(state: &AppState, start: Instant, is_error: bool) {
 // DATA TRANSFER OBJECTS (DTOs)
 // =====================================================================
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct MetadataResponse {
     pub status: &'static str,
     pub message: &'static str,
@@ -67,7 +67,7 @@ pub struct MetadataResponse {
     pub movie_count: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct HealthResponse {
     pub status: &'static str,
     pub movie_count: usize,
@@ -80,7 +80,7 @@ pub struct HealthResponse {
     pub uptime_seconds: u64,
 }
 
-#[derive(Deserialize, Debug, Default, Clone)]
+#[derive(Deserialize, Debug, Default, Clone, utoipa::ToSchema)]
 pub struct RecQueryParams {
     pub n: Option<usize>,
     pub top_k: Option<usize>,
@@ -92,7 +92,7 @@ pub struct RecQueryParams {
     pub pretty: Option<String>,
 }
 
-#[derive(Deserialize, Debug, Default)]
+#[derive(Deserialize, Debug, Default, utoipa::ToSchema)]
 pub struct PostRecRequest {
     pub movie_id: Option<i64>,
     pub id: Option<i64>,
@@ -104,7 +104,7 @@ pub struct PostRecRequest {
     pub pretty: Option<bool>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, utoipa::ToSchema)]
 pub struct CandidateMovie {
     pub id: i64,
     pub title: String,
@@ -120,7 +120,7 @@ pub struct CandidateMovie {
     pub retrieval_stage: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct RecommendationResponse {
     pub status: &'static str,
     pub request_id: String,
@@ -132,7 +132,7 @@ pub struct RecommendationResponse {
     pub latency_ms: f64,
 }
 
-#[derive(Deserialize, Debug, Default)]
+#[derive(Deserialize, Debug, Default, utoipa::ToSchema)]
 pub struct SearchQueryParams {
     pub q: Option<String>,
     pub query: Option<String>,
@@ -141,7 +141,7 @@ pub struct SearchQueryParams {
     pub n: Option<usize>,
 }
 
-#[derive(Deserialize, Debug, Default)]
+#[derive(Deserialize, Debug, Default, utoipa::ToSchema)]
 pub struct PostSearchRequest {
     pub query: Option<String>,
     pub q: Option<String>,
@@ -150,14 +150,14 @@ pub struct PostSearchRequest {
     pub n: Option<usize>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct SearchEnvelopeResponse {
     pub query: String,
     pub results: Vec<MovieSearchResult>,
     pub total: usize,
 }
 
-#[derive(Deserialize, Debug, Default)]
+#[derive(Deserialize, Debug, Default, utoipa::ToSchema)]
 pub struct CatalogQueryParams {
     pub offset: Option<usize>,
     pub limit: Option<usize>,
@@ -165,7 +165,7 @@ pub struct CatalogQueryParams {
     pub top_k: Option<usize>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct CatalogResponse {
     pub movies: Vec<MovieMetadata>,
     pub results: Vec<MovieMetadata>,
@@ -175,17 +175,20 @@ pub struct CatalogResponse {
     pub query: &'static str,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Debug, utoipa::ToSchema)]
 pub struct EventPayload {
+    #[schema(value_type = Option<Object>)]
     pub user_id: Option<serde_json::Value>,
+    #[schema(value_type = Option<Object>)]
     pub movie_id: Option<serde_json::Value>,
     pub event_type: Option<String>,
+    #[schema(value_type = Option<Object>)]
     pub timestamp: Option<serde_json::Value>,
     #[allow(dead_code)]
     pub rating: Option<f64>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct EventResponse {
     pub status: &'static str,
     pub message: &'static str,
@@ -195,7 +198,7 @@ pub struct EventResponse {
     pub durable: bool,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct BehaviorFeaturesResponse {
     pub total_ratings: usize,
     pub avg_rating: f64,
@@ -206,18 +209,20 @@ pub struct BehaviorFeaturesResponse {
     pub status: &'static str,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct PlatformStatusResponse {
     pub status: &'static str,
     pub tenant_id: &'static str,
     pub catalog_id: &'static str,
     pub movie_count: usize,
+    #[schema(value_type = Object)]
     pub event_store: serde_json::Value,
+    #[schema(value_type = Object)]
     pub ranker: serde_json::Value,
     pub capabilities: Vec<&'static str>,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct PlatformReadinessResponse {
     pub status: &'static str,
     pub strict: bool,
@@ -225,26 +230,32 @@ pub struct PlatformReadinessResponse {
     pub catalog_id: &'static str,
     pub generated_at: String,
     pub k: usize,
+    #[schema(value_type = Object)]
     pub app: serde_json::Value,
+    #[schema(value_type = Object)]
     pub summary: serde_json::Value,
+    #[schema(value_type = Vec<Object>)]
     pub components: Vec<serde_json::Value>,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct ArtifactHealthResponse {
     pub generated_at: String,
     pub status: &'static str,
     pub run_id: &'static str,
     pub run_date: &'static str,
     pub model_name: &'static str,
+    #[schema(value_type = Object)]
     pub row_counts: serde_json::Value,
+    #[schema(value_type = Object)]
     pub checks: serde_json::Value,
+    #[schema(value_type = Object)]
     pub semantic_summary: serde_json::Value,
     pub recommendations: Vec<&'static str>,
     pub errors: Vec<&'static str>,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct SemanticBenchmarkResponse {
     pub generated_at: String,
     pub status: &'static str,
@@ -252,10 +263,11 @@ pub struct SemanticBenchmarkResponse {
     pub evaluated_case_count: usize,
     pub k: usize,
     pub reason: &'static str,
+    #[schema(value_type = Object)]
     pub metrics: serde_json::Value,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct SloResponse {
     pub generated_at: String,
     pub window_seconds: usize,
@@ -265,16 +277,17 @@ pub struct SloResponse {
     pub p99_latency_ms: f64,
     pub uptime_seconds: u64,
     pub status: &'static str,
+    #[schema(value_type = Object)]
     pub routes: serde_json::Value,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct VideoCacheStatusResponse {
     pub youtube_id: String,
     pub cached: bool,
 }
 
-#[derive(Deserialize, Serialize, Debug, Clone, Default)]
+#[derive(Deserialize, Serialize, Debug, Clone, Default, utoipa::ToSchema)]
 pub struct AuthRequest {
     #[serde(default)]
     pub username: Option<String>,
@@ -282,7 +295,7 @@ pub struct AuthRequest {
     pub password: Option<String>,
 }
 
-#[derive(Serialize, Debug, Clone)]
+#[derive(Serialize, Debug, Clone, utoipa::ToSchema)]
 pub struct AuthResponse {
     pub status: &'static str,
     pub token: &'static str,
@@ -292,7 +305,7 @@ pub struct AuthResponse {
     pub username: String,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct GenericStatusResponse {
     pub status: &'static str,
     pub message: &'static str,
@@ -300,7 +313,7 @@ pub struct GenericStatusResponse {
     pub movie_count: Option<usize>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, utoipa::ToSchema)]
 pub struct ErrorResponse {
     pub error: &'static str,
     pub status: &'static str,
