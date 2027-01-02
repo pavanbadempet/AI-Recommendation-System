@@ -350,7 +350,7 @@ function ForceGraph({
     });
 
     // Drag behavior setup
-    const drag = d3.drag<HTMLCanvasElement, D3Node>()
+    const drag = d3.drag<HTMLCanvasElement, D3Node, D3Node | undefined>()
       .subject((event) => {
         const [mx, my] = d3.pointer(event, canvas);
         const point = transform.invert([mx, my]);
@@ -364,28 +364,29 @@ function ForceGraph({
             return node;
           }
         }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return null as any;
+        return undefined;
       })
       .on("start", (event) => {
+        if (!event.subject) return;
         if (!event.active) simulation.alphaTarget(0.3).restart();
         event.subject.fx = event.subject.x;
         event.subject.fy = event.subject.y;
       })
       .on("drag", (event) => {
+        if (!event.subject) return;
         const [mx, my] = d3.pointer(event, canvas);
         const point = transform.invert([mx, my]);
         event.subject.fx = point[0];
         event.subject.fy = point[1];
       })
       .on("end", (event) => {
+        if (!event.subject) return;
         if (!event.active) simulation.alphaTarget(0);
         event.subject.fx = null;
         event.subject.fy = null;
       });
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    d3.select(canvas).call(drag as any);
+    d3.select<HTMLCanvasElement, D3Node>(canvas).call(drag);
 
     return () => {
       simulation.stop();

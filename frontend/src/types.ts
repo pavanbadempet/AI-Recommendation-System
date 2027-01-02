@@ -45,6 +45,9 @@ export type Movie = {
 export type MovieTitle = {
   id: number;
   title: string;
+  genres?: string | string[] | null;
+  release_date?: string | null;
+  popularity?: number | null;
 };
 
 export type RecommendationResponse = {

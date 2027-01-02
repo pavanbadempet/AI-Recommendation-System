@@ -1,4 +1,4 @@
-/* eslint-disable no-console, @typescript-eslint/no-explicit-any */
+/* eslint-disable no-console */
 import * as ort from "onnxruntime-web/wasm";
 import { loadTitles } from "./api";
 import { WordPieceTokenizer } from "./tokenizer";
@@ -244,7 +244,7 @@ export async function getClientTextSearch(query: string, limit = 10): Promise<Mo
   if (workerMatches && workerMatches.length > 0) {
     const results: Movie[] = [];
     for (const match of workerMatches) {
-      const titleMeta = cachedTitles.find((m) => m.id === match.id) as any;
+      const titleMeta = cachedTitles.find((m) => m.id === match.id);
       if (!titleMeta) continue;
       results.push({
         id: titleMeta.id,
@@ -292,7 +292,7 @@ export async function getClientTextSearch(query: string, limit = 10): Promise<Mo
 
   for (let i = 0; i < scores.length && found < limit; i++) {
     const scoreItem = scores[i];
-    const titleMeta = cachedTitles[scoreItem.index] as any;
+    const titleMeta = cachedTitles[scoreItem.index];
     results.push({
       id: titleMeta.id,
       title: titleMeta.title,
@@ -334,7 +334,7 @@ export async function getClientRecommendations(movieId: number, limit = 10): Pro
     for (const match of workerMatches) {
       if (match.id === movieId) continue;
       if (results.length >= limit) break;
-      const titleMeta = cachedTitles.find((m) => m.id === match.id) as any;
+      const titleMeta = cachedTitles.find((m) => m.id === match.id);
       if (!titleMeta) continue;
       results.push({
         id: titleMeta.id,
@@ -381,7 +381,7 @@ export async function getClientRecommendations(movieId: number, limit = 10): Pro
     const scoreItem = scores[i];
     if (scoreItem.index === targetIdx) continue;
 
-    const titleMeta = cachedTitles[scoreItem.index] as any;
+    const titleMeta = cachedTitles[scoreItem.index];
     results.push({
       id: titleMeta.id,
       title: titleMeta.title,
@@ -436,7 +436,7 @@ export function getRealMovieNodes() {
   const limit = Math.min(cachedTitles.length, 400);
 
   for (let i = 0; i < limit; i++) {
-    const movie = cachedTitles[i] as any;
+    const movie = cachedTitles[i];
     const offset = i * 384;
 
     let x = 0;
