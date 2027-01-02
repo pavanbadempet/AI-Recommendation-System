@@ -1,3 +1,4 @@
+@layer components {
 /* ==========================================================================
    SOTA Enterprise Profile & Navigation Styling System
    ========================================================================== */
@@ -601,4 +602,5 @@
   letter-spacing: 0.05em;
   color: #64748b;
   padding: 0 4px;
+}
 }

@@ -40,3 +40,24 @@ jobs:
       - name: Run unit tests
         working-directory: frontend
         run: bun run test
+
+  responsive-check:
+    name: Responsive Layout (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies (bun)
+        working-directory: frontend
+        run: bun install
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: bunx playwright install chromium --with-deps
+
+      - name: Run responsive overflow checks
+        working-directory: frontend
+        run: bunx playwright test e2e/responsive.spec.ts --project=chromium --reporter=list

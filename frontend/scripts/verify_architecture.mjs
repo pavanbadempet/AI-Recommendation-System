@@ -47,6 +47,14 @@ const checks = [
     actual: "@theme",
     limit: "@theme",
   },
+  {
+    name: "legacy stylesheets wrapped in @layer components",
+    ok: ["styles.css", "apex-product.css", "profile-sota.css"].every((f) =>
+      fs.readFileSync(path.join(SRC, f), "utf8").trimStart().startsWith("@layer components"),
+    ),
+    actual: "layered",
+    limit: "@layer components",
+  },
   { name: "non-test `any` casts", ok: anyCount === 0, actual: anyCount, limit: 0 },
   { name: "manual history.pushState/replaceState", ok: historyCount === 0, actual: historyCount, limit: 0 },
   { name: "raw `new Array(` calls", ok: newArrayCount === 0, actual: newArrayCount, limit: 0 },

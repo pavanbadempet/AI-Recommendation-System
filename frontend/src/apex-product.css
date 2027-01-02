@@ -1,3 +1,4 @@
+@layer components {
 /* ==========================================================================
    APEX Product CSS — Landing, Pricing, Signup, Getting Started, Status pages
    Imports after styles.css in main.tsx
@@ -406,3 +407,4 @@
 .status-footer { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.78rem; color: var(--quiet); }
 .status-footer p { margin: 0 0 6px; }
 .status-footer code { color: var(--muted); }
+}
