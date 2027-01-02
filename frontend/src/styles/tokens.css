@@ -1,0 +1,25 @@
+/* Layer-safe Tailwind v4 foundation (omits Preflight until legacy styles.css moves into @layer components). */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-obsidian: #050508;
+  --color-surface: rgba(255, 255, 255, 0.025);
+  --color-surface-elevated: rgba(255, 255, 255, 0.05);
+  --color-surface-active: rgba(255, 255, 255, 0.095);
+  --color-line: rgba(255, 255, 255, 0.075);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+  --color-ink: #fafafa;
+  --color-ink-muted: #a1a1aa;
+  --color-ink-quiet: #71717a;
+  --color-cinema-gold: #f5c518;
+  --color-cinema-cyan: #22d3ee;
+  --color-status-success: #10b981;
+  --color-status-warn: #f59e0b;
+  --color-status-danger: #ef4444;
+
+  --font-headline: "Outfit", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, monospace;
+}

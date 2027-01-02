@@ -2,6 +2,7 @@ import React from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
 import { backendLabel } from "../api";
 import { serviceLabel } from "../movieHelpers";
+import { MetricTile as UiMetricTile } from "./ui";
 import type { ArtifactHealth, PlatformReadiness, SemanticBenchmark } from "../types";
 
 export type CatalogState = "booting" | "warming" | "ready" | "error";
@@ -33,13 +34,7 @@ export function MetricTile({
   label: string;
   value: string;
 }) {
-  return (
-    <div className="metric-tile">
-      {icon}
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
+  return <UiMetricTile icon={icon} label={label} value={value} />;
 }
 
 export function healthLabel(health: ArtifactHealth | null): string {

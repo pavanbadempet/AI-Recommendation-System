@@ -45,6 +45,7 @@ import type {
   PlatformStatus,
   SemanticBenchmark,
 } from "./types";
+import "./styles/tokens.css";
 import "./styles.css";
 import "./apex-product.css";
 import "./profile-sota.css";
