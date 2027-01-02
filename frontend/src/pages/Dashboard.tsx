@@ -18,11 +18,23 @@ import {
 import { useHealth } from "../hooks/useHealth";
 import { useSlo } from "../hooks/useSlo";
 import { apiGet } from "../api";
+import { Badge, Button, Card } from "../components/ui";
+
+const ROW_BASE =
+  "flex items-center justify-between gap-2.5 rounded-lg border border-white/[0.06] bg-black/15 px-2.5 py-2";
+const ROW_DT = "text-[0.82rem] font-semibold text-ink-muted";
+const ROW_DD = "m-0 text-[0.9rem] font-bold text-ink tabular-nums";
 
 // ─── Tier Badge ───────────────────────────────────────────────────────────────
 
 function TierBadge({ tier }: { tier: string | null }) {
-  if (!tier) return <span className="tier-badge tier-unknown" aria-label="Serving tier unknown">Unknown</span>;
+  if (!tier) {
+    return (
+      <span className="tier-badge tier-unknown" aria-label="Serving tier unknown">
+        Unknown
+      </span>
+    );
+  }
   const map: Record<string, { label: string; cls: string }> = {
     tier1: { label: "Tier 1 — Enterprise", cls: "tier-1" },
     tier2: { label: "Tier 2 — Professional", cls: "tier-2" },
@@ -36,16 +48,24 @@ function TierBadge({ tier }: { tier: string | null }) {
   );
 }
 
-// ─── Latency Gauge ─────────────────────────────────────────────────────────────
+// ─── Latency Gauge ────────────────────────────────────────────────────────────
 
-function LatencyGauge({ value, label, maxVal = 200 }: { value: number | null | undefined; label: string; maxVal?: number }) {
+function LatencyGauge({
+  value,
+  label,
+  maxVal = 200,
+}: {
+  value: number | null | undefined;
+  label: string;
+  maxVal?: number;
+}) {
   if (value == null || !Number.isFinite(value)) {
     return (
-      <div className="gauge-container" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", padding: "12px" }}>
-        <div className="gauge-circle-outer" style={{ width: "90px", height: "90px", borderRadius: "50%", background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ fontSize: "1.2rem", fontWeight: "700", color: "var(--quiet)" }}>—</span>
+      <div className="gauge-container flex flex-col items-center justify-center gap-2 p-3">
+        <div className="gauge-circle-outer flex h-[90px] w-[90px] items-center justify-center rounded-full border border-dashed border-white/10 bg-white/[0.02]">
+          <span className="text-[1.2rem] font-bold text-ink-quiet">—</span>
         </div>
-        <span style={{ fontSize: "0.82rem", fontWeight: "600", color: "var(--muted)" }}>{label}</span>
+        <span className="text-[0.82rem] font-semibold text-ink-muted">{label}</span>
       </div>
     );
   }
@@ -55,14 +75,14 @@ function LatencyGauge({ value, label, maxVal = 200 }: { value: number | null | u
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (pct / 100) * circumference;
 
-  let strokeColor = "#10b981"; // success
-  if (value > maxVal * 0.8) strokeColor = "#ffb4ab"; // danger (var(--danger))
-  else if (value > maxVal * 0.5) strokeColor = "#f59e0b"; // warn
+  let strokeColor = "#10b981";
+  if (value > maxVal * 0.8) strokeColor = "#ffb4ab";
+  else if (value > maxVal * 0.5) strokeColor = "#f59e0b";
 
   return (
-    <div className="gauge-container" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", padding: "12px" }}>
-      <div style={{ position: "relative", width: "90px", height: "90px" }}>
-        <svg style={{ transform: "rotate(-90deg)", width: "100%", height: "100%" }} viewBox="0 0 90 90">
+    <div className="gauge-container flex flex-col items-center gap-2 p-3">
+      <div className="relative h-[90px] w-[90px]">
+        <svg className="h-full w-full -rotate-90" viewBox="0 0 90 90">
           <circle
             cx="45"
             cy="45"
@@ -81,15 +101,19 @@ function LatencyGauge({ value, label, maxVal = 200 }: { value: number | null | u
             strokeDasharray={circumference}
             strokeDashoffset={offset}
             strokeLinecap="round"
-            style={{ transition: "stroke-dashoffset 0.8s ease-in-out" }}
+            className="transition-[stroke-dashoffset] duration-700 ease-in-out"
           />
         </svg>
-        <div style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-          <span style={{ fontSize: "1.1rem", fontWeight: "800", color: "var(--text)" }}>{value.toFixed(0)}</span>
-          <span style={{ fontSize: "0.6rem", textTransform: "uppercase", color: "var(--quiet)", fontWeight: "700" }}>ms</span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-[1.1rem] font-extrabold text-ink tabular-nums">
+            {value.toFixed(0)}
+          </span>
+          <span className="text-[0.6rem] font-bold uppercase text-ink-quiet">ms</span>
         </div>
       </div>
-      <span style={{ fontSize: "0.82rem", fontWeight: "600", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.02em" }}>{label}</span>
+      <span className="text-[0.82rem] font-semibold uppercase tracking-[0.02em] text-ink-muted">
+        {label}
+      </span>
     </div>
   );
 }
@@ -106,39 +130,50 @@ function HardwareCard({
   cpuCores: number;
 }) {
   return (
-    <div className="dashboard-card" aria-label="Hardware profile">
+    <Card className="dashboard-card" aria-label="Hardware profile">
       <h3 className="dashboard-card-title">
         <HardDrive size={16} aria-hidden="true" />
         Hardware Profile
       </h3>
-      <div className="hardware-dl" style={{ display: "grid", gap: "10px", margin: 0, padding: 0 }}>
-        <div className="hardware-row-premium" style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
+      <div className="hardware-dl m-0 grid gap-2.5 p-0">
+        <div className="hardware-row-premium flex flex-col gap-2 rounded-lg border border-white/[0.06] bg-black/15 p-3">
+          <div className="flex justify-between text-[0.82rem] font-semibold text-ink-muted">
             <span>GPU Core Acceleration</span>
-            <span style={{ color: gpuAvailable ? "#10b981" : "var(--quiet)" }}>{gpuAvailable ? "Accelerated" : "Disabled"}</span>
+            <span className={gpuAvailable ? "text-status-success" : "text-ink-quiet"}>
+              {gpuAvailable ? "Accelerated" : "Disabled"}
+            </span>
           </div>
-          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: "3px", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: gpuAvailable ? "100%" : "0%", background: "linear-gradient(90deg, #fafafa, #22d3ee)", borderRadius: "3px" }}></div>
+          <div className="h-1.5 w-full overflow-hidden rounded-[3px] bg-white/[0.06]">
+            <div
+              className="h-full rounded-[3px] bg-gradient-to-r from-[#fafafa] to-[#22d3ee]"
+              style={{ width: gpuAvailable ? "100%" : "0%" }}
+            />
           </div>
         </div>
 
-        <div className="hardware-row-premium" style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
+        <div className="hardware-row-premium flex flex-col gap-2 rounded-lg border border-white/[0.06] bg-black/15 p-3">
+          <div className="flex justify-between text-[0.82rem] font-semibold text-ink-muted">
             <span>RAM Allocation</span>
-            <span>{ramGb.toFixed(1)} GB</span>
+            <span className="tabular-nums">{ramGb.toFixed(1)} GB</span>
           </div>
-          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: "3px", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(100, (ramGb / 32) * 100)}%`, background: "linear-gradient(90deg, #a1a1aa, #22d3ee)", borderRadius: "3px" }}></div>
+          <div className="h-1.5 w-full overflow-hidden rounded-[3px] bg-white/[0.06]">
+            <div
+              className="h-full rounded-[3px] bg-gradient-to-r from-[#a1a1aa] to-[#22d3ee]"
+              style={{ width: `${Math.min(100, (ramGb / 32) * 100)}%` }}
+            />
           </div>
         </div>
 
-        <div className="hardware-row-premium" style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", color: "var(--muted)", fontWeight: 600 }}>
+        <div className="hardware-row-premium flex flex-col gap-2 rounded-lg border border-white/[0.06] bg-black/15 p-3">
+          <div className="flex justify-between text-[0.82rem] font-semibold text-ink-muted">
             <span>CPU Core Threading</span>
-            <span>{cpuCores} Threads</span>
+            <span className="tabular-nums">{cpuCores} Threads</span>
           </div>
-          <div style={{ height: "6px", width: "100%", background: "rgba(255,255,255,0.06)", borderRadius: "3px", overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${Math.min(100, (cpuCores / 16) * 100)}%`, background: "linear-gradient(90deg, #10b981, #22d3ee)", borderRadius: "3px" }}></div>
+          <div className="h-1.5 w-full overflow-hidden rounded-[3px] bg-white/[0.06]">
+            <div
+              className="h-full rounded-[3px] bg-gradient-to-r from-[#10b981] to-[#22d3ee]"
+              style={{ width: `${Math.min(100, (cpuCores / 16) * 100)}%` }}
+            />
           </div>
         </div>
       </div>
@@ -146,19 +181,28 @@ function HardwareCard({
         <summary>Details & methodology</summary>
         <div className="status-desc">
           <span>Hardware specifications detected on the hosting environment executing models.</span>
-          <span><strong>Technical:</strong> Direct OS-level queries checking RAM capacity, CPU cores, and NVIDIA CUDA compute availability.</span>
-          <span><strong>Example:</strong> {ramGb.toFixed(1)} GB RAM Allocation indicates the hosting space has been provisioned with large memory capacity.</span>
+          <span>
+            <strong>Technical:</strong> Direct OS-level queries checking RAM capacity, CPU cores,
+            and NVIDIA CUDA compute availability.
+          </span>
+          <span>
+            <strong>Example:</strong> {ramGb.toFixed(1)} GB RAM Allocation indicates the hosting
+            space has been provisioned with large memory capacity.
+          </span>
         </div>
       </details>
-    </div>
+    </Card>
   );
-
 }
 
-// ─── SLO Metrics ─────────────────────────────────────────────────────────────
+// ─── SLO Metrics ──────────────────────────────────────────────────────────────
 
 function SloMetrics({
-  p95, p99, errorRate, requestRate, uptimeSeconds,
+  p95,
+  p99,
+  errorRate,
+  requestRate,
+  uptimeSeconds,
 }: {
   p95: number | null | undefined;
   p99: number | null | undefined;
@@ -178,47 +222,65 @@ function SloMetrics({
   }
 
   const errorPct = errorRate != null ? errorRate * 100 : null;
-  const errorClass = errorPct != null && errorPct > 1 ? "chip-danger" : errorPct != null && errorPct > 0.1 ? "chip-warn" : "chip-success";
+  const errorClass =
+    errorPct != null && errorPct > 1
+      ? "chip-danger"
+      : errorPct != null && errorPct > 0.1
+        ? "chip-warn"
+        : "chip-success";
 
   return (
-    <div className="dashboard-card" aria-label="SLO metrics">
+    <Card className="dashboard-card" aria-label="SLO metrics">
       <h3 className="dashboard-card-title">
         <Gauge size={16} aria-hidden="true" />
         SLO Metrics
       </h3>
 
-      <div style={{ display: "flex", justifyContent: "space-around", flexWrap: "wrap", gap: "10px", margin: "8px 0" }}>
+      <div className="my-2 flex flex-wrap justify-around gap-2.5">
         <LatencyGauge value={p95} label="P95 Latency" maxVal={200} />
         <LatencyGauge value={p99} label="P99 Latency" maxVal={300} />
       </div>
 
-      <dl className="hardware-dl" style={{ margin: 0, padding: 0 }}>
-        <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", marginBottom: "8px" }}>
-          <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600" }}>Error Rate</dt>
-          <dd style={{ margin: 0 }}>
+      <dl className="hardware-dl m-0 p-0">
+        <div className={`hardware-row ${ROW_BASE} mb-2`}>
+          <dt className={ROW_DT}>Error Rate</dt>
+          <dd className="m-0">
             <span className={`chip ${errorClass}`} aria-label={`Error rate ${fmt(errorPct, "%")}`}>
               {fmt(errorPct, "%")}
             </span>
           </dd>
         </div>
-        <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", marginBottom: "8px" }}>
-          <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600" }}>Request Rate</dt>
-          <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.9rem", fontWeight: "700" }} aria-label={`Request rate ${fmt(requestRate, " req/s")}`}>{fmt(requestRate, " req/s")}</dd>
+        <div className={`hardware-row ${ROW_BASE} mb-2`}>
+          <dt className={ROW_DT}>Request Rate</dt>
+          <dd className={ROW_DD} aria-label={`Request rate ${fmt(requestRate, " req/s")}`}>
+            {fmt(requestRate, " req/s")}
+          </dd>
         </div>
-        <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-          <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600" }}>Uptime</dt>
-          <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.9rem", fontWeight: "700" }} aria-label={`Uptime ${fmtUptime(uptimeSeconds)}`}>{fmtUptime(uptimeSeconds)}</dd>
+        <div className={`hardware-row ${ROW_BASE}`}>
+          <dt className={ROW_DT}>Uptime</dt>
+          <dd className={ROW_DD} aria-label={`Uptime ${fmtUptime(uptimeSeconds)}`}>
+            {fmtUptime(uptimeSeconds)}
+          </dd>
         </div>
       </dl>
       <details className="tech-disclosure">
         <summary>Details & methodology</summary>
         <div className="status-desc">
-          <span>Live service-level objective (SLO) metrics measuring latency, error rates, and traffic throughput.</span>
-          <span><strong>Technical:</strong> Calculated over a rolling 1-hour window from memory-buffered request metrics in FastAPI middleware.</span>
-          <span><strong>Example:</strong> A P95 latency of {p95 != null ? `${p95.toFixed(0)}ms` : "30ms"} means 95% of recommendation queries are completed within that duration.</span>
+          <span>
+            Live service-level objective (SLO) metrics measuring latency, error rates, and traffic
+            throughput.
+          </span>
+          <span>
+            <strong>Technical:</strong> Aggregated from atomic counters recorded by the pure-Rust
+            Axum serving engine.
+          </span>
+          <span>
+            <strong>Example:</strong> A P95 latency of {p95 != null ? `${p95.toFixed(0)}ms` : "30ms"}{" "}
+            means 95% of recommendation queries are completed within that duration.
+          </span>
         </div>
       </details>
-    </div>
+    </Card>
   );
 }
 
@@ -236,40 +298,53 @@ type PlatformInfo = {
 
 function PlatformInfoCard({ info }: { info: PlatformInfo }) {
   return (
-    <div className="dashboard-card" aria-label="Platform information">
+    <Card className="dashboard-card" aria-label="Platform information">
       <h3 className="dashboard-card-title">
         <Database size={16} aria-hidden="true" />
         Platform Info
       </h3>
-      <dl className="hardware-dl" style={{ margin: 0, padding: 0 }}>
-        <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", marginBottom: "8px" }}>
-          <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600" }}>API Status</dt>
-          <dd style={{ margin: 0 }}>
-            <span className={`chip ${info.status === "online" ? "chip-success" : "chip-muted"}`}
-              aria-label={`API status: ${info.status ?? "unknown"}`}>
+      <dl className="hardware-dl m-0 p-0">
+        <div className={`hardware-row ${ROW_BASE} mb-2`}>
+          <dt className={ROW_DT}>API Status</dt>
+          <dd className="m-0">
+            <span
+              className={`chip ${info.status === "online" ? "chip-success" : "chip-muted"}`}
+              aria-label={`API status: ${info.status ?? "unknown"}`}
+            >
               {info.status ?? "Unknown"}
             </span>
           </dd>
         </div>
         {info.movie_count != null && (
-          <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", marginBottom: "8px" }}>
-            <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600", display: "flex", alignItems: "center", gap: "6px" }}><Database size={14} aria-hidden="true" />Catalog Size</dt>
-            <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.9rem", fontWeight: "700" }} aria-label={`${info.movie_count.toLocaleString()} movies`}>
+          <div className={`hardware-row ${ROW_BASE} mb-2`}>
+            <dt className={`${ROW_DT} flex items-center gap-1.5`}>
+              <Database size={14} aria-hidden="true" />
+              Catalog Size
+            </dt>
+            <dd className={ROW_DD} aria-label={`${info.movie_count.toLocaleString()} movies`}>
               {info.movie_count.toLocaleString()} movies
             </dd>
           </div>
         )}
         {info.app_version && (
-          <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", marginBottom: "8px" }}>
-            <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600", display: "flex", alignItems: "center", gap: "6px" }}><Package size={14} aria-hidden="true" />Version</dt>
-            <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.9rem", fontWeight: "700" }} aria-label={`App version ${info.app_version}`}>{info.app_version}</dd>
+          <div className={`hardware-row ${ROW_BASE} mb-2`}>
+            <dt className={`${ROW_DT} flex items-center gap-1.5`}>
+              <Package size={14} aria-hidden="true" />
+              Version
+            </dt>
+            <dd className={ROW_DD} aria-label={`App version ${info.app_version}`}>
+              {info.app_version}
+            </dd>
           </div>
         )}
         {info.app_commit && (
-          <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-            <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600", display: "flex", alignItems: "center", gap: "6px" }}><GitCommit size={14} aria-hidden="true" />Commit</dt>
-            <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.9rem", fontWeight: "700" }} aria-label={`Git commit ${info.app_commit}`}>
-              <code style={{ fontSize: "0.8rem" }}>{info.app_commit.slice(0, 7)}</code>
+          <div className={`hardware-row ${ROW_BASE}`}>
+            <dt className={`${ROW_DT} flex items-center gap-1.5`}>
+              <GitCommit size={14} aria-hidden="true" />
+              Commit
+            </dt>
+            <dd className={ROW_DD} aria-label={`Git commit ${info.app_commit}`}>
+              <code className="font-mono text-[0.8rem]">{info.app_commit.slice(0, 7)}</code>
             </dd>
           </div>
         )}
@@ -277,32 +352,54 @@ function PlatformInfoCard({ info }: { info: PlatformInfo }) {
       <details className="tech-disclosure">
         <summary>Details & methodology</summary>
         <div className="status-desc">
-          <span>Static information about the current API deployment version, code commit, and database catalog.</span>
-          <span><strong>Technical:</strong> Exposes the system environment variable metadata, active git SHA commit hash, and item count in the SQLite database.</span>
-          <span><strong>Example:</strong> Catalog Size of {info.movie_count != null ? info.movie_count.toLocaleString() : "75,253"} movies represents the total number of indexable items currently in the recommendation corpus.</span>
+          <span>
+            Static information about the current API deployment version, code commit, and database
+            catalog.
+          </span>
+          <span>
+            <strong>Technical:</strong> Exposes the system environment variable metadata, active git
+            SHA commit hash, and loaded catalog item count.
+          </span>
+          <span>
+            <strong>Example:</strong> Catalog Size of{" "}
+            {info.movie_count != null ? info.movie_count.toLocaleString() : "75,253"} movies
+            represents the total number of indexable items currently in the recommendation corpus.
+          </span>
         </div>
       </details>
-    </div>
+    </Card>
   );
 }
 
-// ─── Live Terminal Console ───────────────────────────────────────────────────
+// ─── Live Terminal Console ────────────────────────────────────────────────────
+
+function logLineClass(log: string): string {
+  if (log.includes("[SYSTEM]")) return "text-[#e3e0f8]";
+  if (log.includes("[REQUEST]")) return "text-[#d2bbff]";
+  if (log.includes("[HEALTH]")) return "text-amber-500";
+  if (log.includes("[PRIVACY]")) return "text-pink-500";
+  return "text-cyan-500";
+}
 
 function LiveTerminalLogs() {
   const [logs, setLogs] = React.useState<string[]>([
     "[SYSTEM] System booted. Loaded 6-model ensemble.",
-    "[SYSTEM] Ready to serve recommendations."
+    "[SYSTEM] Ready to serve recommendations.",
   ]);
   const logContainerRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     const actions = [
       () => `[REQUEST] GET /v1/recommendations/id/${Math.floor(Math.random() * 1000)}?n=10`,
-      () => `[ROUTER] Selected models: SASRec (${(Math.random() * 50 + 30).toFixed(0)}%), LightGCN (${(Math.random() * 50 + 20).toFixed(0)}%)`,
+      () =>
+        `[ROUTER] Selected models: SASRec (${(Math.random() * 50 + 30).toFixed(0)}%), LightGCN (${(Math.random() * 50 + 20).toFixed(0)}%)`,
       () => `[EXPLAINER] Attributions calculated: interaction_count (+0.14), recency_score (+0.08)`,
-      () => `[MLOPS] Logged inference lineage data. Current drift status: STABLE (PSI = ${(Math.random() * 0.05).toFixed(3)})`,
-      () => `[PRIVACY] Deducted privacy budget (ε = 0.05). Remaining budget: ${(Math.random() * 1.5 + 2.5).toFixed(2)}`,
-      () => `[HEALTH] Model latency monitor: SASRec = ${(Math.random() * 30 + 15).toFixed(1)}ms, LightGCN = ${(Math.random() * 40 + 20).toFixed(1)}ms`
+      () =>
+        `[MLOPS] Logged inference lineage data. Current drift status: STABLE (PSI = ${(Math.random() * 0.05).toFixed(3)})`,
+      () =>
+        `[PRIVACY] Deducted privacy budget (ε = 0.05). Remaining budget: ${(Math.random() * 1.5 + 2.5).toFixed(2)}`,
+      () =>
+        `[HEALTH] Model latency monitor: SASRec = ${(Math.random() * 30 + 15).toFixed(1)}ms, LightGCN = ${(Math.random() * 40 + 20).toFixed(1)}ms`,
     ];
 
     const interval = window.setInterval(() => {
@@ -321,54 +418,34 @@ function LiveTerminalLogs() {
   }, [logs]);
 
   return (
-    <div className="dashboard-card" style={{ gridColumn: "1 / -1" }}>
-      <h3 className="dashboard-card-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+    <Card className="dashboard-card col-span-full">
+      <h3 className="dashboard-card-title flex items-center justify-between">
+        <span className="flex items-center gap-2">
           <Activity size={16} /> MLOps Routing Feed
         </span>
-        <span className="live-badge" style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.72rem", background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.3)", color: "#f59e0b", padding: "2px 8px", borderRadius: "10px" }}>
-          <span className="live-dot" style={{ width: "6px", height: "6px", background: "#f59e0b", borderRadius: "50%", display: "inline-block" }}></span>
+        <Badge variant="warning" className="live-badge text-[0.72rem] px-2 py-0.5">
+          <span className="live-dot inline-block h-1.5 w-1.5 rounded-full bg-amber-500" />
           SIMULATED PREVIEW
-        </span>
+        </Badge>
       </h3>
-      <p style={{ margin: "0 0 10px 0", fontSize: "0.76rem", color: "var(--quiet)" }}>
+      <p className="mb-2.5 mt-0 text-[0.76rem] text-ink-quiet">
         Illustrative client-side log stream — not connected to live backend inference telemetry.
       </p>
       <div
         ref={logContainerRef}
-        style={{
-          fontFamily: "'Courier New', Courier, monospace",
-          fontSize: "0.82rem",
-          background: "#080812",
-          border: "1px solid rgba(255, 255, 255, 0.05)",
-          borderRadius: "8px",
-          padding: "12px",
-          height: "180px",
-          overflowY: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "4px",
-          color: "#06b6d4"
-        }}
+        className="flex h-[180px] flex-col gap-1 overflow-y-auto rounded-lg border border-white/[0.05] bg-[#080812] p-3 font-mono text-[0.82rem] text-cyan-500"
       >
-        {logs.map((log, index) => {
-          let color = "#06b6d4";
-          if (log.includes("[SYSTEM]")) color = "#e3e0f8";
-          else if (log.includes("[REQUEST]")) color = "#d2bbff";
-          else if (log.includes("[HEALTH]")) color = "#f59e0b";
-          else if (log.includes("[PRIVACY]")) color = "#ec4899";
-          return (
-            <div key={index} style={{ color }}>{log}</div>
-          );
-        })}
+        {logs.map((log, index) => (
+          <div key={index} className={logLineClass(log)}>
+            {log}
+          </div>
+        ))}
       </div>
-    </div>
+    </Card>
   );
 }
 
-// ─── Inner Dashboard (re-mounts on refresh) ───────────────────────────────────
-
-// ─── Lakehouse & Pipelines Dashboard Tab ─────────────────────────────────────
+// ─── Lakehouse & Pipelines Dashboard Tab ──────────────────────────────────────
 
 interface PipelineColumnSpec {
   type?: string;
@@ -441,21 +518,22 @@ function LakehouseDashboardInner() {
 
   if (loading) {
     return (
-      <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "center", alignItems: "center", padding: "48px 0" }}>
-        <Loader2 className="spin" size={28} style={{ color: "var(--accent)" }} />
-        <span style={{ marginLeft: "12px", color: "var(--muted)", fontWeight: 600 }}>Analyzing Medallion tables...</span>
+      <div className="col-span-full flex items-center justify-center py-12">
+        <Loader2 className="spin text-ink" size={28} />
+        <span className="ml-3 font-semibold text-ink-muted">Analyzing Medallion tables...</span>
       </div>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="dashboard-card" style={{ gridColumn: "1 / -1", padding: "24px" }} role="alert">
-        <p className="dashboard-error" style={{ margin: 0 }}>{error || "Failed to retrieve pipeline data"}</p>
-        <p style={{ fontSize: "0.82rem", color: "var(--quiet)", marginTop: "8px" }}>
-          Ensure that local data files exist by running the bootstrap or rebuild scripts (e.g. <code>python scripts/rebuild_serving_artifacts.py</code>).
+      <Card className="dashboard-card col-span-full p-6" role="alert">
+        <p className="dashboard-error m-0">{error || "Failed to retrieve pipeline data"}</p>
+        <p className="mt-2 text-[0.82rem] text-ink-quiet">
+          Ensure that local data files exist by running the bootstrap or rebuild scripts (e.g.{" "}
+          <code>python scripts/rebuild_serving_artifacts.py</code>).
         </p>
-      </div>
+      </Card>
     );
   }
 
@@ -463,7 +541,6 @@ function LakehouseDashboardInner() {
   const contracts = data.contracts;
   const streaming = data.streaming;
 
-  // Table keys in inspect_lakehouse report
   const tableKeys = {
     bronze: "bronze.movies_raw",
     silver: "silver.movies_curated",
@@ -471,16 +548,14 @@ function LakehouseDashboardInner() {
     gold_scd: "gold.dim_movie_scd",
   };
 
-  const getTableSummary = (key: string): PipelineTableSummary => {
-    return lakehouse.tables?.[key] || { status: "missing", version_count: 0, latest: null };
-  };
+  const getTableSummary = (key: string): PipelineTableSummary =>
+    lakehouse.tables?.[key] || { status: "missing", version_count: 0, latest: null };
 
   const bronzeInfo = getTableSummary(tableKeys.bronze);
   const silverInfo = getTableSummary(tableKeys.silver);
   const goldFeaturesInfo = getTableSummary(tableKeys.gold_features);
   const goldScdInfo = getTableSummary(tableKeys.gold_scd);
 
-  // Active contract selection data
   const contractData = contracts[selectedContract] || { columns: {}, primary_key: [], version: 1 };
   const contractColumns = contractData.columns || {};
   const primaryKeys = contractData.primary_key || [];
@@ -494,15 +569,13 @@ function LakehouseDashboardInner() {
 
   return (
     <>
-      {/* 1. Medallion Pipeline Flow Chart */}
-      <div className="dashboard-card" style={{ gridColumn: "1 / -1" }}>
+      <Card className="dashboard-card col-span-full">
         <h3 className="dashboard-card-title">
           <Layers size={16} aria-hidden="true" />
           Medallion Architecture Pipeline Flow
         </h3>
 
         <div className="medallion-flow-container">
-          {/* Bronze Node */}
           <div
             className={`flow-node ${bronzeInfo.status === "ready" ? "active" : "disabled"} ${selectedContract === "bronze_movies" ? "selected" : ""}`}
             onClick={() => setSelectedContract("bronze_movies")}
@@ -526,7 +599,6 @@ function LakehouseDashboardInner() {
             <ArrowRight size={18} />
           </div>
 
-          {/* Silver Node */}
           <div
             className={`flow-node ${silverInfo.status === "ready" ? "active" : "disabled"} ${selectedContract === "silver_movies" ? "selected" : ""}`}
             onClick={() => setSelectedContract("silver_movies")}
@@ -550,7 +622,6 @@ function LakehouseDashboardInner() {
             <ArrowRight size={18} />
           </div>
 
-          {/* Gold Features Node */}
           <div
             className={`flow-node ${goldFeaturesInfo.status === "ready" ? "active" : "disabled"} ${selectedContract === "gold_training_set" ? "selected" : ""}`}
             onClick={() => setSelectedContract("gold_training_set")}
@@ -574,16 +645,22 @@ function LakehouseDashboardInner() {
         <details className="tech-disclosure">
           <summary>Details & methodology</summary>
           <div className="status-desc">
-            <span>Interactive pipeline map tracking movie ingestion quality stages. Click on any medallion node to load its corresponding schema contract.</span>
-            <span><strong>Technical:</strong> Spark pipeline processes raw JSON/CSVs (Bronze), cleanses types & validates contracts (Silver), and generates dense semantic representations (Gold).</span>
+            <span>
+              Interactive pipeline map tracking movie ingestion quality stages. Click on any
+              medallion node to load its corresponding schema contract.
+            </span>
+            <span>
+              <strong>Technical:</strong> Spark pipeline processes raw JSON/CSVs (Bronze), cleanses
+              types & validates contracts (Silver), and generates dense semantic representations
+              (Gold).
+            </span>
           </div>
         </details>
-      </div>
+      </Card>
 
-      {/* 2. Interactive Schema Contracts Explorer */}
-      <div className="dashboard-card" style={{ gridColumn: "1 / -2" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-          <h3 className="dashboard-card-title" style={{ margin: 0 }}>
+      <Card className="dashboard-card col-[1_/_-2]">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="dashboard-card-title m-0">
             <FileText size={16} aria-hidden="true" />
             Data Quality Contracts Explorer
           </h3>
@@ -603,18 +680,26 @@ function LakehouseDashboardInner() {
         </div>
 
         {Object.keys(contractColumns).length === 0 ? (
-          <div style={{ padding: "16px", textAlign: "center", color: "var(--quiet)", background: "rgba(0,0,0,0.15)", borderRadius: "8px" }}>
+          <div className="rounded-lg bg-black/15 p-4 text-center text-ink-quiet">
             No columns defined in this schema contract.
           </div>
         ) : (
-          <div className="table-wrapper" style={{ maxHeight: "300px", overflowY: "auto" }}>
-            <table className="status-table" style={{ fontSize: "0.82rem" }}>
+          <div className="table-wrapper max-h-[300px] overflow-y-auto">
+            <table className="status-table text-[0.82rem]">
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: "30%" }}>Field Name</th>
-                  <th scope="col" style={{ width: "20%" }}>Type</th>
-                  <th scope="col" style={{ width: "15%" }}>Nullability</th>
-                  <th scope="col" style={{ width: "35%" }}>Description</th>
+                  <th scope="col" className="w-[30%]">
+                    Field Name
+                  </th>
+                  <th scope="col" className="w-[20%]">
+                    Type
+                  </th>
+                  <th scope="col" className="w-[15%]">
+                    Nullability
+                  </th>
+                  <th scope="col" className="w-[35%]">
+                    Description
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -624,8 +709,8 @@ function LakehouseDashboardInner() {
                   return (
                     <tr key={colName}>
                       <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                          <code style={{ color: "#fff", fontWeight: "700" }}>{colName}</code>
+                        <div className="flex items-center gap-1.5">
+                          <code className="font-mono font-bold text-white">{colName}</code>
                           {isPk && <span className="pk-badge">PK</span>}
                         </div>
                       </td>
@@ -634,12 +719,12 @@ function LakehouseDashboardInner() {
                           {colSpec.type || "string"}
                         </span>
                       </td>
-                      <td style={{ textAlign: "center", fontWeight: "700" }}>
-                        <span style={{ color: isNullable ? "var(--quiet)" : "var(--danger)" }}>
+                      <td className="text-center font-bold">
+                        <span className={isNullable ? "text-ink-quiet" : "text-status-danger"}>
                           {isNullable ? "Nullable" : "Required"}
                         </span>
                       </td>
-                      <td style={{ color: "var(--muted)" }}>{colSpec.description || "—"}</td>
+                      <td className="text-ink-muted">{colSpec.description || "—"}</td>
                     </tr>
                   );
                 })}
@@ -650,50 +735,59 @@ function LakehouseDashboardInner() {
         <details className="tech-disclosure">
           <summary>Details & methodology</summary>
           <div className="status-desc">
-            <span>Strict schema checks matching defined data formats. Version: {contractData.version || 1} | Primary Key: {primaryKeys.join(", ") || "None"}.</span>
-            <span><strong>Technical:</strong> Ingestion pipelines parse these rules from local json schemas, blocking writes on nullability or type violations.</span>
+            <span>
+              Strict schema checks matching defined data formats. Version:{" "}
+              {contractData.version || 1} | Primary Key: {primaryKeys.join(", ") || "None"}.
+            </span>
+            <span>
+              <strong>Technical:</strong> Ingestion pipelines parse these rules from local json
+              schemas, blocking writes on nullability or type violations.
+            </span>
           </div>
         </details>
-      </div>
+      </Card>
 
-      {/* 3. SCD Type 2 Merge Diagnostics */}
-      <div className="dashboard-card" style={{ gridColumn: "2 / -1" }}>
+      <Card className="dashboard-card col-[2_/_-1]">
         <h3 className="dashboard-card-title">
           <Shuffle size={16} aria-hidden="true" />
           SCD Type 2 Merge
         </h3>
 
         {goldScdInfo.status !== "ready" ? (
-          <div style={{ padding: "16px", textAlign: "center", color: "var(--quiet)", background: "rgba(0,0,0,0.15)", borderRadius: "8px", fontSize: "0.82rem" }}>
+          <div className="rounded-lg bg-black/15 p-4 text-center text-[0.82rem] text-ink-quiet">
             SCD Type 2 table not active. Run medallion pipeline to populate history.
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-              <div style={{ padding: "8px 12px", border: "1px solid var(--line)", borderRadius: "8px", background: "rgba(0,0,0,0.2)", display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: "0.72rem", color: "var(--quiet)", fontWeight: 700, textTransform: "uppercase" }}>Current Rows</span>
-                <span style={{ fontSize: "1.1rem", fontWeight: "800", color: "#10b981" }}>
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col rounded-lg border border-white/[0.075] bg-black/20 px-3 py-2">
+                <span className="text-[0.72rem] font-bold uppercase text-ink-quiet">
+                  Current Rows
+                </span>
+                <span className="text-[1.1rem] font-extrabold text-status-success tabular-nums">
                   {goldScdInfo.scd?.current_rows?.toLocaleString() || "0"}
                 </span>
               </div>
-              <div style={{ padding: "8px 12px", border: "1px solid var(--line)", borderRadius: "8px", background: "rgba(0,0,0,0.2)", display: "flex", flexDirection: "column" }}>
-                <span style={{ fontSize: "0.72rem", color: "var(--quiet)", fontWeight: 700, textTransform: "uppercase" }}>Historical Versions</span>
-                <span style={{ fontSize: "1.1rem", fontWeight: "800", color: "var(--muted)" }}>
+              <div className="flex flex-col rounded-lg border border-white/[0.075] bg-black/20 px-3 py-2">
+                <span className="text-[0.72rem] font-bold uppercase text-ink-quiet">
+                  Historical Versions
+                </span>
+                <span className="text-[1.1rem] font-extrabold text-ink-muted tabular-nums">
                   {goldScdInfo.scd?.historical_versions?.toLocaleString() || "0"}
                 </span>
               </div>
             </div>
 
-            <dl className="hardware-dl" style={{ margin: 0, padding: 0 }}>
-              <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", marginBottom: "4px" }}>
-                <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600" }}>Total Snapshots</dt>
-                <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.85rem", fontWeight: "700" }}>
+            <dl className="hardware-dl m-0 p-0">
+              <div className={`hardware-row ${ROW_BASE} mb-1`}>
+                <dt className={ROW_DT}>Total Snapshots</dt>
+                <dd className="m-0 text-[0.85rem] font-bold text-ink tabular-nums">
                   {goldScdInfo.version_count} runs
                 </dd>
               </div>
-              <div className="hardware-row" style={{ display: "flex", justifyContent: "space-between", padding: "8px 10px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-                <dt style={{ color: "var(--muted)", fontSize: "0.82rem", fontWeight: "600" }}>Business Keys</dt>
-                <dd style={{ margin: 0, color: "var(--text)", fontSize: "0.85rem", fontWeight: "700" }}>
+              <div className={`hardware-row ${ROW_BASE}`}>
+                <dt className={ROW_DT}>Business Keys</dt>
+                <dd className="m-0 text-[0.85rem] font-bold text-ink tabular-nums">
                   {goldScdInfo.scd?.business_keys?.toLocaleString() || "-"} items
                 </dd>
               </div>
@@ -704,35 +798,45 @@ function LakehouseDashboardInner() {
         <details className="tech-disclosure">
           <summary>Details & methodology</summary>
           <div className="status-desc">
-            <span>Diagnostics of <code>dim_movie_scd</code> historical record tracking.</span>
-            <span><strong>Technical:</strong> Expired matching keys (is_current = false) are preserved on record hash drift, appending updated rows dynamically.</span>
+            <span>
+              Diagnostics of <code>dim_movie_scd</code> historical record tracking.
+            </span>
+            <span>
+              <strong>Technical:</strong> Expired matching keys (is_current = false) are preserved
+              on record hash drift, appending updated rows dynamically.
+            </span>
           </div>
         </details>
-      </div>
+      </Card>
 
-      {/* 4. Streaming Ingest Stats */}
-      <div className="dashboard-card" style={{ gridColumn: "1 / -1" }}>
+      <Card className="dashboard-card col-span-full">
         <h3 className="dashboard-card-title">
           <Play size={16} aria-hidden="true" />
           Kafka & Redis Streaming Event Ingest
         </h3>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px" }}>
-          <div className="hardware-row" style={{ padding: "12px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-            <div style={{ fontSize: "0.78rem", color: "var(--muted)", fontWeight: 600 }}>Stream Buffering</div>
-            <div style={{ fontSize: "1.1rem", fontWeight: "800", color: "#fff", marginTop: "4px" }}>
-              {streaming.event_store === "dual" ? "Redis + Local JSONL" : streaming.event_store || "Local File (JSONL)"}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+          <div className="hardware-row rounded-lg border border-white/[0.06] bg-black/15 p-3">
+            <div className="text-[0.78rem] font-semibold text-ink-muted">Stream Buffering</div>
+            <div className="mt-1 text-[1.1rem] font-extrabold text-white">
+              {streaming.event_store === "dual"
+                ? "Redis + Local JSONL"
+                : streaming.event_store || "Local File (JSONL)"}
             </div>
           </div>
-          <div className="hardware-row" style={{ padding: "12px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)" }}>
-            <div style={{ fontSize: "0.78rem", color: "var(--muted)", fontWeight: 600 }}>Durability Backend</div>
-            <div style={{ fontSize: "1.1rem", fontWeight: "800", color: streaming.durable ? "#10b981" : "var(--quiet)", marginTop: "4px" }}>
+          <div className="hardware-row rounded-lg border border-white/[0.06] bg-black/15 p-3">
+            <div className="text-[0.78rem] font-semibold text-ink-muted">Durability Backend</div>
+            <div
+              className={`mt-1 text-[1.1rem] font-extrabold ${streaming.durable ? "text-status-success" : "text-ink-quiet"}`}
+            >
               {streaming.durable ? "Active (PostgreSQL)" : "Transient Local Store"}
             </div>
           </div>
-          <div className="hardware-row" style={{ padding: "12px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "8px", background: "rgba(0,0,0,0.15)", gridColumn: "span 2" }}>
-            <div style={{ fontSize: "0.78rem", color: "var(--muted)", fontWeight: 600 }}>Active Log File Destination</div>
-            <div style={{ fontSize: "0.82rem", fontFamily: "monospace", color: "var(--cyan)", marginTop: "4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div className="hardware-row col-span-2 rounded-lg border border-white/[0.06] bg-black/15 p-3">
+            <div className="text-[0.78rem] font-semibold text-ink-muted">
+              Active Log File Destination
+            </div>
+            <div className="mt-1 truncate font-mono text-[0.82rem] text-cinema-cyan">
               {streaming.event_log_path || "—"}
             </div>
           </div>
@@ -741,11 +845,16 @@ function LakehouseDashboardInner() {
         <details className="tech-disclosure">
           <summary>Details & methodology</summary>
           <div className="status-desc">
-            <span>Uptime statistics of continuous user behavior clicks & ratings queue buffering.</span>
-            <span><strong>Technical:</strong> Online learning coordinator consumes event streams asynchronously, performing mini-batch SGD weights updates.</span>
+            <span>
+              Uptime statistics of continuous user behavior clicks & ratings queue buffering.
+            </span>
+            <span>
+              <strong>Technical:</strong> Online learning coordinator consumes event streams
+              asynchronously, performing mini-batch SGD weights updates.
+            </span>
           </div>
         </details>
-      </div>
+      </Card>
     </>
   );
 }
@@ -765,7 +874,6 @@ function DashboardInner() {
 
   return (
     <>
-      {/* Degraded banner */}
       {slo.degraded && (
         <div className="degraded-banner" role="alert" aria-live="polite">
           <Activity size={16} aria-hidden="true" />
@@ -773,8 +881,7 @@ function DashboardInner() {
         </div>
       )}
 
-      {/* Serving tier */}
-      <div className="dashboard-card" aria-label="Serving tier">
+      <Card className="dashboard-card" aria-label="Serving tier">
         <h3 className="dashboard-card-title">
           <Server size={16} aria-hidden="true" />
           Serving Tier
@@ -790,12 +897,17 @@ function DashboardInner() {
             </div>
           </div>
         ) : health.error ? (
-          <p className="dashboard-error" role="alert">{health.error}</p>
+          <p className="dashboard-error" role="alert">
+            {health.error}
+          </p>
         ) : (
           <div className="tier-row">
             <TierBadge tier={health.data?.serving_tier ?? null} />
             {health.data?.tier_selection_reason && (
-              <span className="tier-reason" aria-label={`Reason: ${health.data.tier_selection_reason}`}>
+              <span
+                className="tier-reason"
+                aria-label={`Reason: ${health.data.tier_selection_reason}`}
+              >
                 {health.data.tier_selection_reason.replaceAll("_", " ")}
               </span>
             )}
@@ -804,14 +916,26 @@ function DashboardInner() {
         <details className="tech-disclosure">
           <summary>Details & methodology</summary>
           <div className="status-desc">
-            <span>The current active performance tier selected for servicing recommendations.</span>
-            <span><strong>Technical:</strong> Automatically selected based on available system hardware (e.g. CPU threads, CUDA devices) and configured routing rules.</span>
-            <span><strong>Example:</strong> {health.data?.serving_tier === "tier1" ? "Tier 1 — Enterprise" : health.data?.serving_tier === "tier2" ? "Tier 2 — Professional" : "Tier 3 — Starter"} selection indicating active model-serving optimization is configured.</span>
+            <span>
+              The current active performance tier selected for servicing recommendations.
+            </span>
+            <span>
+              <strong>Technical:</strong> Automatically selected based on available system hardware
+              (e.g. CPU threads, CUDA devices) and configured routing rules.
+            </span>
+            <span>
+              <strong>Example:</strong>{" "}
+              {health.data?.serving_tier === "tier1"
+                ? "Tier 1 — Enterprise"
+                : health.data?.serving_tier === "tier2"
+                  ? "Tier 2 — Professional"
+                  : "Tier 3 — Starter"}{" "}
+              selection indicating active model-serving optimization is configured.
+            </span>
           </div>
         </details>
-      </div>
+      </Card>
 
-      {/* Hardware card */}
       {health.data?.hardware_profile && (
         <HardwareCard
           gpuAvailable={health.data.hardware_profile.gpu_available}
@@ -820,7 +944,6 @@ function DashboardInner() {
         />
       )}
 
-      {/* SLO metrics */}
       {!slo.degraded && (
         <SloMetrics
           p95={slo.data?.p95_latency_ms}
@@ -831,10 +954,8 @@ function DashboardInner() {
         />
       )}
 
-      {/* Platform info */}
       {platformInfo && <PlatformInfoCard info={platformInfo} />}
 
-      {/* Live MLOps Routing Logs */}
       <LiveTerminalLogs />
     </>
   );
@@ -858,10 +979,11 @@ export function Dashboard() {
       <div className="dashboard-header">
         <div>
           <h2 id="dashboard-heading">System Dashboard</h2>
-          <p className="dashboard-subtitle">Live hardware profile, serving tier, and SLO metrics.</p>
+          <p className="dashboard-subtitle">
+            Live hardware profile, serving tier, and SLO metrics.
+          </p>
         </div>
         <div className="dashboard-header-controls">
-          {/* Tab Selector */}
           <div className="dashboard-tabs" role="tablist">
             <button
               className={`dashboard-tab ${activeTab === "mlops" ? "active" : ""}`}
@@ -880,15 +1002,20 @@ export function Dashboard() {
               Lakehouse & Pipelines
             </button>
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             className="icon-button"
-            type="button"
             onClick={refresh}
             aria-label="Refresh dashboard"
             title="Refresh"
           >
-            <RefreshCw size={18} className={isRefreshing ? "spin" : undefined} aria-hidden="true" />
-          </button>
+            <RefreshCw
+              size={18}
+              className={isRefreshing ? "spin" : undefined}
+              aria-hidden="true"
+            />
+          </Button>
         </div>
       </div>
 
