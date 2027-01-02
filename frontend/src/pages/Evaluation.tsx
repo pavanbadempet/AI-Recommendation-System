@@ -107,7 +107,7 @@ function MetricsTable({ rows, caption }: { rows: MetricRow[]; caption: string })
       <caption className="visually-hidden">{caption}</caption>
       <thead>
         <tr>
-          <th scope="col" style={{ width: "65%" }}>Metric</th>
+          <th scope="col" className="w-[65%]">Metric</th>
           <th scope="col">Value</th>
           <th scope="col">Threshold</th>
           <th scope="col">Status</th>

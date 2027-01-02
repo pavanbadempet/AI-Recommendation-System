@@ -35,38 +35,16 @@ export class ErrorBoundary extends React.Component<Props, State> {
       return (
         <div
           role="alert"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: "200px",
-            padding: "32px",
-            color: "#f0f2f5",
-            background: "rgba(124,58,237,0.08)",
-            border: "1px solid rgba(124,58,237,0.3)",
-            borderRadius: "12px",
-            margin: "24px",
-            gap: "12px",
-          }}
+          className="m-6 flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-xl border border-violet-600/30 bg-violet-600/[0.08] p-8 text-[#f0f2f5]"
         >
-          <strong style={{ fontSize: "1.1rem" }}>Something went wrong</strong>
-          <p style={{ color: "#9ca3b4", margin: 0, fontSize: "0.9rem" }}>
+          <strong className="text-[1.1rem]">Something went wrong</strong>
+          <p className="m-0 text-[0.9rem] text-[#9ca3b4]">
             {this.state.error?.message ?? "An unexpected error occurred."}
           </p>
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, error: null })}
-            style={{
-              marginTop: "8px",
-              padding: "8px 20px",
-              color: "#fff",
-              border: "1px solid rgba(124,58,237,0.5)",
-              borderRadius: "8px",
-              background: "rgba(124,58,237,0.2)",
-              cursor: "pointer",
-              fontSize: "0.9rem",
-            }}
+            className="mt-2 cursor-pointer rounded-lg border border-violet-600/50 bg-violet-600/20 px-5 py-2 text-[0.9rem] text-white transition-colors hover:bg-violet-600/30"
           >
             Try again
           </button>

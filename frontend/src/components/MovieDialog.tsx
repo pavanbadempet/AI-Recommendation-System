@@ -237,7 +237,7 @@ export const MovieDialog = React.memo(function MovieDialog({
         aria-label={`${movie.title} details`}
         style={{ '--hero-accent-rgb': filmAccentRgb } as React.CSSProperties}
       >
-        <div className="mobile-sheet-handle" style={{ width: "36px", height: "5px", background: "rgba(255, 255, 255, 0.15)", borderRadius: "10px", margin: "12px auto 0 auto", display: "none" }} />
+        <div className="mobile-sheet-handle mx-auto mt-3 hidden h-[5px] w-9 rounded-[10px] bg-white/15" />
         <div className="dialog-topbar">
           <div className="dialog-topbar-meta">
             <span className="dialog-topbar-badge">NOW SHOWING</span>
@@ -283,14 +283,14 @@ export const MovieDialog = React.memo(function MovieDialog({
                   </span>
                 ))}
                 {movie.similarity_score !== undefined && movie.similarity_score !== null && (
-                  <span className="meta-badge" style={{ background: "rgba(6, 182, 212, 0.15)", color: "#22d3ee", border: "1px solid rgba(6, 182, 212, 0.25)" }}>
+                  <span className="meta-badge border border-cyan-500/25 bg-cyan-500/15 text-cyan-400">
                     <Sparkles size={13} />
                     <span>{formatMatchPercentage(movie.similarity_score)}% Match</span>
                   </span>
                 )}
               </div>
 
-              <p className="dialog-overview" style={{ fontSize: "0.95rem", lineHeight: 1.6, color: "#cbd5e1", margin: "14px 0 0 0" }}>
+              <p className="dialog-overview mt-3.5 mb-0 text-[0.95rem] leading-[1.6] text-slate-300">
                 {overview}
               </p>
 
@@ -440,7 +440,7 @@ export const MovieDialog = React.memo(function MovieDialog({
                 </div>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "100%" }}>
+              <div className="flex w-full flex-col gap-2">
                 {currentTrailerKey ? (
                   <a className="dialog-action-btn primary" href={`https://www.youtube.com/watch?v=${currentTrailerKey}`} target="_blank" rel="noreferrer">
                     <Play size={16} fill="currentColor" />
@@ -453,11 +453,10 @@ export const MovieDialog = React.memo(function MovieDialog({
                   </a>
                 )}
                 <a
-                  className="dialog-action-btn secondary"
+                  className="dialog-action-btn secondary flex items-center justify-center gap-2"
                   href={`https://www.themoviedb.org/movie/${movie.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}
                 >
                   <ExternalLink size={14} />
                   <span>View on TMDB</span>

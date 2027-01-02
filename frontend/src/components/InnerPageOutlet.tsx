@@ -13,8 +13,8 @@ const DataEngineeringPage = React.lazy(() => import("../pages/DataEngineering").
 
 export function SuspenseFallback() {
   return (
-    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "200px", width: "100%", height: "100%" }}>
-      <Loader2 className="spin" size={28} style={{ color: "var(--accent)" }} />
+    <div className="flex h-full min-h-[200px] w-full items-center justify-center">
+      <Loader2 className="spin text-[var(--accent)]" size={28} />
     </div>
   );
 }

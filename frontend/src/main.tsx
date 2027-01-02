@@ -62,6 +62,7 @@ import {
 import { SPOTLIGHT_IDS } from "./cinemaMeta";
 import { SpotlightPalette } from "./SpotlightPalette";
 import { MovieDialog } from "./components/MovieDialog";
+import { cn } from "./lib/utils";
 import { HomePage } from "./components/HomePage";
 import { SEED_SHOWCASE_MOVIES } from "./seedShowcase";
 import { AuthModal } from "./components/AuthModal";
@@ -905,12 +906,12 @@ function App() {
         <div className="mobile-screen-orb" />
 
         {/* Simplified Sticky Header */}
-        <header className="topbar" style={{ position: "sticky", top: 0, width: "100%", zIndex: 100 }}>
-          <button className="brand-logo" type="button" onClick={openHome} style={{ fontSize: "1.3rem" }}>NOVA</button>
-          <div className="topbar-right" style={{ gap: "12px" }}>
+        <header className="topbar sticky top-0 z-[100] w-full">
+          <button className="brand-logo text-[1.3rem]" type="button" onClick={openHome}>NOVA</button>
+          <div className="topbar-right gap-3">
             <StatusBadge state={catalogState} backend={backend} />
             {username ? (
-              <div className="user-profile-menu" style={{ padding: "4px 12px" }}>
+              <div className="user-profile-menu px-3 py-1">
                 <button className="profile-btn" type="button" onClick={() => navigateTo("profile")}>
                   <strong>{username}</strong>
                 </button>
@@ -953,17 +954,17 @@ function App() {
           {page === "search" && (
             <main className="search-page-layout">
               {/* Metrics strip in 2x2 grid */}
-              <section className="metrics-strip" aria-label="Platform snapshot" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px", marginBottom: "16px" }}>
+              <section className="metrics-strip mb-4 grid grid-cols-2 gap-2" aria-label="Platform snapshot">
                 <MetricTile icon={<Database size={14} />} label="Catalog" value={catalogValue ? catalogValue.toLocaleString() : "Loading"} />
                 <MetricTile icon={<Server size={14} />} label="Readiness" value={readinessLabel(readinessReport)} />
                 <MetricTile icon={<Gauge size={14} />} label="Quality" value={qualityLabel(qualityReport)} />
                 <MetricTile icon={<Activity size={14} />} label="Artifacts" value={healthLabel(artifactReport)} />
               </section>
 
-              <section className="workspace" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                <div className="control-panel" style={{ padding: "16px", borderRadius: "16px" }}>
+              <section className="workspace flex flex-col gap-4">
+                <div className="control-panel rounded-2xl p-4">
                   <div className="title-select" ref={titleSelectRef}>
-                    <div className="search-box title-select-box" style={{ padding: "4px 8px" }}>
+                    <div className="search-box title-select-box px-2 py-1">
                       {mode === "semantic" ? <Sparkles size={16} className="mode-icon-semantic" /> : <Search size={16} />}
                       <input
                         id="title-search"
@@ -995,13 +996,15 @@ function App() {
                           }
                         }}
                         placeholder={mode === "title" ? "Movie title..." : "Plot, mood..."}
-                        style={{ fontSize: "0.82rem" }}
+                        className="text-[0.82rem]"
                       />
                       <button
-                        className={`mode-toggle-btn ${mode === "semantic" ? "semantic-active" : ""}`}
+                        className={cn(
+                          "mode-toggle-btn px-2 py-1 text-[0.75rem]",
+                          mode === "semantic" && "semantic-active",
+                        )}
                         type="button"
                         onClick={() => setMode(mode === "title" ? "semantic" : "title")}
-                        style={{ padding: "4px 8px", fontSize: "0.75rem" }}
                       >
                         {mode === "semantic" ? <Sparkles size={12} /> : <Search size={12} />}
                       </button>
@@ -1034,15 +1037,15 @@ function App() {
                   ) : null}
 
                   {isSearching || loadingRecs ? (
-                    <div style={{ display: "flex", justifyContent: "center", padding: "40px" }}>
-                      <Loader2 className="spin" size={28} style={{ color: "var(--accent)" }} />
+                    <div className="flex justify-center p-10">
+                      <Loader2 className="spin text-[var(--accent)]" size={28} />
                     </div>
                   ) : results.length > 0 ? (
                     <section className="results-section">
-                      <div className="section-title" style={{ fontSize: "0.95rem", margin: "12px 0 6px" }}>
+                      <div className="section-title mt-3 mb-1.5 text-[0.95rem]">
                         <h2>{resultsKind === "recommendations" ? "Similar Movies" : "Search Results"}</h2>
                       </div>
-                      <div className="poster-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px" }}>
+                      <div className="poster-grid grid grid-cols-2 gap-2.5">
                         {results.map((movie, index) => (
                           <RecommendationCard
                             key={`${movie.id}-${movie.title}`}
@@ -1058,11 +1061,11 @@ function App() {
                   ) : (
                     /* Show trending keywords and popular searches on mobile search if empty */
                     !selectedMovie && (
-                      <div className="search-suggestions" style={{ marginTop: "16px" }}>
-                        <div style={{ marginBottom: "20px" }}>
-                          <span style={{ fontSize: "0.72rem", color: "var(--accent)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>Intent filter</span>
-                          <h3 style={{ fontSize: "0.95rem", color: "#fff", fontWeight: 700, margin: "2px 0 10px", fontFamily: "var(--font-headline)" }}>Trending Searches</h3>
-                          <div className="search-tags" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+                      <div className="search-suggestions mt-4">
+                        <div className="mb-5">
+                          <span className="text-[0.72rem] font-bold tracking-[0.05em] text-[var(--accent)] uppercase">Intent filter</span>
+                          <h3 className="mt-0.5 mb-2.5 font-[var(--font-headline)] text-[0.95rem] font-bold text-white">Trending Searches</h3>
+                          <div className="search-tags flex flex-wrap gap-2">
                             {["Batman", "Godfather", "Inception", "Sci-Fi", "Action", "Thriller"].map((tag) => (
                               <button
                                 key={tag}
@@ -1081,32 +1084,20 @@ function App() {
 
                         {latestMovies.length > 0 && (
                           <div>
-                            <div className="section-title" style={{ fontSize: "0.95rem", margin: "16px 0 10px" }}>
+                            <div className="section-title mt-4 mb-2.5 text-[0.95rem]">
                               <h2>Popular Searches</h2>
                             </div>
-                            <div className="poster-grid" style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "12px" }}>
+                            <div className="poster-grid grid grid-cols-2 gap-3">
                               {latestMovies.slice(0, 4).map((movie) => (
                                 <button
                                   type="button"
                                   key={`mobile-popular-${movie.id}`}
-                                  className="popular-search-card"
+                                  className="popular-search-card flex cursor-pointer flex-col gap-2 rounded-2xl border border-white/[0.05] bg-white/[0.02] p-2.5 text-left transition-all duration-200"
                                   onPointerEnter={() => prefetchMovie(movie.id)}
                                   onClick={() => {
                                     setTitleQuery(selectTitleLabel(movie));
                                     selectMovie(movie, "title_search");
                                     void recommend(movie);
-                                  }}
-                                  style={{
-                                    background: "rgba(255,255,255,0.02)",
-                                    border: "1px solid rgba(255,255,255,0.05)",
-                                    borderRadius: "16px",
-                                    padding: "10px",
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: "8px",
-                                    textAlign: "left",
-                                    transition: "all 0.2s ease"
                                   }}
                                 >
                                   <img
@@ -1114,11 +1105,11 @@ function App() {
                                     alt={movie.title}
                                     loading="lazy"
                                     onError={handlePosterError}
-                                    style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "10px" }}
+                                    className="aspect-[2/3] w-full rounded-[10px] object-cover"
                                   />
-                                  <div style={{ display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden" }}>
-                                    <strong style={{ fontSize: "0.8rem", color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{movie.title}</strong>
-                                    <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}>{movieYear(movie)}</span>
+                                  <div className="flex flex-col gap-0.5 overflow-hidden">
+                                    <strong className="overflow-hidden text-[0.8rem] text-ellipsis whitespace-nowrap text-white">{movie.title}</strong>
+                                    <span className="text-[0.75rem] text-[var(--muted)]">{movieYear(movie)}</span>
                                   </div>
                                 </button>
                               ))}
@@ -1233,7 +1224,7 @@ function App() {
                   <span>System Status</span>
                 </button>
                 <button
-                  className="sheet-link-btn"
+                  className="sheet-link-btn border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-400"
                   type="button"
                   onClick={async () => {
                     if (deferredPrompt) {
@@ -1247,7 +1238,6 @@ function App() {
                     }
                     setShowMoreDrawer(false);
                   }}
-                  style={{ background: "rgba(16, 185, 129, 0.08)", borderColor: "rgba(16, 185, 129, 0.2)", color: "#34d399" }}
                 >
                   <Sparkles size={18} />
                   <span>Download / Install App</span>
@@ -1267,10 +1257,9 @@ function App() {
                   </button>
                 ) : (
                   <button
-                    className="sheet-link-btn"
+                    className="sheet-link-btn bg-[var(--accent)] font-bold text-[var(--accent-ink)]"
                     type="button"
                     onClick={() => { setShowAuthModal(true); setShowMoreDrawer(false); }}
-                    style={{ background: "var(--accent)", color: "var(--accent-ink)", fontWeight: 700 }}
                   >
                     <User size={18} />
                     <span>Sign In</span>
@@ -1321,7 +1310,7 @@ function App() {
         {/* Unified Sticky top navigation header */}
         <header className="topbar">
           <div className="topbar-left">
-            <div style={{ display: "flex", alignItems: "center" }}>
+            <div className="flex items-center">
               <button className="brand-logo" type="button" onClick={openHome} aria-label="NOVA Home">NOVA</button>
             </div>
             <nav className="topbar-links" aria-label="Main navigation">
@@ -1399,29 +1388,21 @@ function App() {
                 ⌘K
               </button>
               <button
-                className={`header-mode-toggle ${mode === "semantic" ? "semantic-active" : ""}`}
+                className={cn(
+                  "header-mode-toggle flex cursor-pointer items-center rounded-full border-0 bg-transparent p-1 transition-all duration-200",
+                  mode === "semantic" ? "semantic-active text-[var(--cinema-cyan)]" : "text-[var(--quiet)]",
+                )}
                 type="button"
                 title={mode === "title" ? "Switch to AI/Plot search" : "Switch to Title search"}
                 onClick={() => {
                   setMode(mode === "title" ? "semantic" : "title");
-                }}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: mode === "semantic" ? "var(--cinema-cyan)" : "var(--quiet)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "4px",
-                  borderRadius: "50%",
-                  transition: "all 0.2s ease"
                 }}
               >
                 <Sparkles size={14} />
               </button>
               {titleQuery && (
                 <button
-                  className="clear-search-btn"
+                  className="clear-search-btn flex cursor-pointer items-center border-0 bg-transparent p-0.5 text-[var(--quiet)]"
                   type="button"
                   aria-label="Clear search query"
                   onClick={() => {
@@ -1434,15 +1415,6 @@ function App() {
                     setDialogMovie(null);
                     setLastRecommendationRequestId(null);
                     setTitleSelectOpen(true);
-                  }}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    color: "var(--quiet)",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    padding: "2px"
                   }}
                 >
                   <X size={14} />
@@ -1554,8 +1526,8 @@ function App() {
                       }
                     }}
                   >
-                    <div className="search-box title-select-box" style={{ display: "flex", alignItems: "center", width: "100%", position: "relative" }}>
-                      {mode === "semantic" ? <Sparkles size={18} className="mode-icon-semantic" style={{ color: "var(--cinema-cyan)", flexShrink: 0 }} /> : <Search size={18} style={{ color: "var(--quiet)", flexShrink: 0 }} />}
+                    <div className="search-box title-select-box relative flex w-full items-center">
+                      {mode === "semantic" ? <Sparkles size={18} className="mode-icon-semantic shrink-0 text-[var(--cinema-cyan)]" /> : <Search size={18} className="shrink-0 text-[var(--quiet)]" />}
                       <input
                         id="title-search"
                         value={titleQuery}
@@ -1582,11 +1554,11 @@ function App() {
                           }
                         }}
                         placeholder={mode === "title" ? "Search by title, e.g. Inception..." : "Describe a plot, mood, or genre..."}
-                        style={{ marginLeft: "8px", flex: 1 }}
+                        className="ml-2 flex-1"
                       />
                       {hasTitleQuery && (
                         <button
-                          className="clear-title"
+                          className="clear-title mr-2 grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[var(--muted)]"
                           type="button"
                           aria-label="Clear selected title"
                           onClick={() => {
@@ -1600,7 +1572,6 @@ function App() {
                             setLastRecommendationRequestId(null);
                             setTitleSelectOpen(true);
                           }}
-                          style={{ background: "transparent", border: "none", color: "var(--muted)", cursor: "pointer", display: "grid", placeItems: "center", padding: "4px", marginRight: "8px" }}
                         >
                           <X size={16} />
                         </button>
@@ -1705,18 +1676,18 @@ function App() {
                     </section>
                   ) : results.length === 0 && resultsKind === "search" && titleQuery.trim() && !isSearching && !isSelecting ? (
                     <section className="results-section no-results">
-                      <div style={{ textAlign: "center", padding: "48px 24px", color: "var(--muted)" }}>
-                        <Film size={48} style={{ marginBottom: "16px", opacity: 0.5 }} />
+                      <div className="px-6 py-12 text-center text-[var(--muted)]">
+                        <Film size={48} className="mb-4 opacity-50" />
                         <h3>No matches found for &quot;{titleQuery}&quot;</h3>
-                        <p style={{ fontSize: "0.9rem" }}>Try checking your spelling or describe a plot using our AI Search mode!</p>
+                        <p className="text-[0.9rem]">Try checking your spelling or describe a plot using our AI Search mode!</p>
                       </div>
                     </section>
                   ) : resultsKind === "idle" && titleQuery.trim() && !isSearching && !isSelecting ? (
                     <section className="results-section no-results">
-                      <div style={{ textAlign: "center", padding: "48px 24px", color: "var(--muted)" }}>
-                        <Sparkles size={48} className="mode-icon-semantic" style={{ marginBottom: "16px", opacity: 0.5, color: "var(--accent)" }} />
+                      <div className="px-6 py-12 text-center text-[var(--muted)]">
+                        <Sparkles size={48} className="mode-icon-semantic mb-4 text-[var(--accent)] opacity-50" />
                         <h3>Press Enter to search by intent</h3>
-                        <p style={{ fontSize: "0.9rem" }}>Type your query and press Enter, or wait a moment for AI Search to automatically run.</p>
+                        <p className="text-[0.9rem]">Type your query and press Enter, or wait a moment for AI Search to automatically run.</p>
                       </div>
                     </section>
                   ) : !titleQuery.trim() ? (
@@ -1745,23 +1716,23 @@ function App() {
                               alt={movie.title}
                               loading="lazy"
                               onError={handlePosterError}
-                              style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: "10px" }}
+                              className="aspect-[2/3] w-full rounded-[10px] object-cover"
                             />
-                            <strong style={{ fontSize: "0.9rem", color: "#fff", display: "-webkit-box", WebkitLineClamp: 1, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{movie.title}</strong>
-                            <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{movieYear(movie)}</span>
+                            <strong className="line-clamp-1 text-[0.9rem] text-white">{movie.title}</strong>
+                            <span className="text-[0.78rem] text-[var(--muted)]">{movieYear(movie)}</span>
                           </button>
                         ))}
                       </div>
 
                       {recentMovies.length > 0 && (
-                        <div className="recent-picks-section" style={{ marginTop: "24px" }}>
-                          <div className="section-title" style={{ marginBottom: "12px" }}>
+                        <div className="recent-picks-section mt-6">
+                          <div className="section-title mb-3">
                             <div>
                               <span>Recent</span>
                               <h2>Recent Picks</h2>
                             </div>
                           </div>
-                          <div className="recent-list" style={{ display: "flex", gap: "12px", overflowX: "auto", paddingBottom: "8px" }}>
+                          <div className="recent-list flex gap-3 overflow-x-auto pb-2">
                             {recentMovies.map((movie) => (
                               <button
                                 type="button"
@@ -1779,9 +1750,9 @@ function App() {
                                   alt=""
                                   loading="lazy"
                                   onError={handlePosterError}
-                                  style={{ width: "32px", aspectRatio: "2/3", objectFit: "cover", borderRadius: "4px" }}
+                                  className="aspect-[2/3] w-8 rounded object-cover"
                                 />
-                                <span style={{ fontSize: "0.85rem", color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{movie.title}</span>
+                                <span className="overflow-hidden text-[0.85rem] text-ellipsis whitespace-nowrap text-[var(--text)]">{movie.title}</span>
                               </button>
                             ))}
                           </div>

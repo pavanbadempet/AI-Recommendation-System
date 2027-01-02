@@ -50,9 +50,9 @@ const checks = [
   { name: "non-test `any` casts", ok: anyCount === 0, actual: anyCount, limit: 0 },
   { name: "manual history.pushState/replaceState", ok: historyCount === 0, actual: historyCount, limit: 0 },
   { name: "raw `new Array(` calls", ok: newArrayCount === 0, actual: newArrayCount, limit: 0 },
-  { name: "main.tsx line ceiling", ok: mainLines <= 1890, actual: mainLines, limit: "<= 1890" },
+  { name: "main.tsx line ceiling", ok: mainLines <= 1860, actual: mainLines, limit: "<= 1860" },
   { name: "styles.css !important ceiling", ok: importantCount <= 266, actual: importantCount, limit: "<= 266" },
-  { name: "inline style={{}} ceiling", ok: inlineStyleCount <= 74, actual: inlineStyleCount, limit: "<= 74" },
+  { name: "inline style={{}} ceiling", ok: inlineStyleCount <= 12, actual: inlineStyleCount, limit: "<= 12" },
 ];
 
 let failed = false;
