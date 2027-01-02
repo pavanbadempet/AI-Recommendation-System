@@ -42,10 +42,13 @@ const checks = [
   { name: "generated openapi.json exists", ok: fs.existsSync(path.join(SRC, "generated/openapi.json")), actual: "present", limit: "present" },
   { name: "generated schema.ts exists", ok: fs.existsSync(path.join(SRC, "generated/schema.ts")), actual: "present", limit: "present" },
   {
-    name: "tokens.css defines @theme",
-    ok: fs.readFileSync(path.join(SRC, "styles/tokens.css"), "utf8").includes("@theme"),
-    actual: "@theme",
-    limit: "@theme",
+    name: "tokens.css defines @theme and Preflight",
+    ok: (() => {
+      const tokens = fs.readFileSync(path.join(SRC, "styles/tokens.css"), "utf8");
+      return tokens.includes("@theme") && tokens.includes("tailwindcss/preflight.css");
+    })(),
+    actual: "@theme+preflight",
+    limit: "@theme+preflight",
   },
   {
     name: "legacy stylesheets wrapped in @layer components",

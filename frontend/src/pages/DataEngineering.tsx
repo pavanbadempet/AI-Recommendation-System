@@ -61,7 +61,7 @@ const DETAIL_CARD =
 const SUB_CARD =
   "rounded-xl border border-white/[0.06] bg-white/[0.03] p-4";
 const BULLET_LIST =
-  "m-0 flex flex-col gap-1.5 pl-5 text-[0.82rem] text-slate-300";
+  "m-0 flex list-disc flex-col gap-1.5 pl-5 text-[0.82rem] text-slate-300";
 
 export function DataEngineeringPage() {
   const [activeTab, setActiveTab] = useState<"medallion" | "streaming" | "quality" | "schemas">("medallion");

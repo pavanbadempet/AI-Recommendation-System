@@ -1,6 +1,7 @@
-/* Layer-safe Tailwind v4 foundation (omits Preflight until legacy styles.css moves into @layer components). */
+/* Tailwind v4 layer stack with Preflight enabled beneath @layer components. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {
