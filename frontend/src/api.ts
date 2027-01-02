@@ -41,7 +41,7 @@ function sameOriginBackend(): string | undefined {
   if (["localhost", "127.0.0.1", "::1"].includes(host) && window.location.port !== "8000") {
     return undefined;
   }
-  // Static hosting platforms serve index.html for unknown routes, NOT the FastAPI backend
+  // Static hosting platforms serve index.html for unknown routes, NOT the Rust Axum API backend
   if (
     host.endsWith(".pages.dev") ||
     host.endsWith(".github.io") ||

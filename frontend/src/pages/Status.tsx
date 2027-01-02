@@ -250,7 +250,7 @@ export function StatusPage() {
               <summary>Details & methodology</summary>
               <div className="status-desc">
                 <span>The total volume of incoming requests processed by the recommendation engine during the current active metrics window.</span>
-                <span><strong>Technical:</strong> Cumulative count of recommendation, search, and details requests captured by FastAPI middleware within a 15-minute rolling window.</span>
+                <span><strong>Technical:</strong> Cumulative count of recommendation, search, and details requests captured by the pure-Rust Axum serving engine within a 15-minute rolling window.</span>
                 <span><strong>Example:</strong> Displays 1,245 requests when the service experiences a sustained moderate traffic flow of ~83 requests per minute.</span>
               </div>
             </details>

@@ -601,7 +601,7 @@ console.log(\`Top recommendation: \${recommendations[0].title}\`);`
           </a>
         </nav>
         <p className="footer-legal">
-          MIT License · Built with PyTorch, FastAPI, FAISS, and React
+          MIT License · Built with Rust (Axum), PyTorch, and React
         </p>
       </footer>
     </main>

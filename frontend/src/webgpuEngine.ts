@@ -47,7 +47,7 @@ export async function initClientVectorEngine(): Promise<boolean> {
     }
     cachedTitles = titlesResult.data;
 
-    // 2. Fetch raw binary vector array buffer from IndexedDB cache or FastAPI server
+    // 2. Fetch raw binary vector array buffer from IndexedDB cache or API server
     let buffer = await loadVectorBuffer("movie_vectors");
     if (!buffer) {
       const response = await fetch("/movies/vectors");
