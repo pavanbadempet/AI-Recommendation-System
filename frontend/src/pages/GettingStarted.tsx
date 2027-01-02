@@ -28,7 +28,7 @@ interface GettingStartedProps {
 type StepId = 1 | 2 | 3 | 4;
 type CodeLang = "curl" | "python" | "javascript";
 
-const BASE_URL = API_BASES[0] ?? "https://your-apex-api.onrender.com";
+const BASE_URL = API_BASES[0] ?? "https://pavanbadempet-movie-rec-api.hf.space";
 
 // ---------------------------------------------------------------------------
 // Code snippets

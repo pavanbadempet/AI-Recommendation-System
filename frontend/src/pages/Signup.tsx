@@ -140,7 +140,7 @@ export function SignupPage({ onNavigate, onLoginSuccess }: SignupProps) {
     }
   }
 
-  const baseUrl = API_BASES[0] ?? "https://your-apex-api.onrender.com";
+  const baseUrl = API_BASES[0] ?? "https://pavanbadempet-movie-rec-api.hf.space";
 
   // ── Step: API key display ────────────────────────────────────────────────
   if (step === "key" && apiKey) {

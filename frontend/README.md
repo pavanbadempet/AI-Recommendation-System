@@ -78,8 +78,7 @@ Test files live in `src/test/`:
 Create a `.env` file (see `.env.example`):
 
 ```ini
-VITE_API_URL=https://your-api.onrender.com
-VITE_BACKUP_API_URL=https://your-backup.hf.space
+VITE_API_URL=https://pavanbadempet-movie-rec-api.hf.space
 VITE_TMDB_IMAGE_BASE=https://image.tmdb.org/t/p/w500
 ```
 
