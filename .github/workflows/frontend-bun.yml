@@ -21,6 +21,10 @@ jobs:
         working-directory: frontend
         run: bun install
 
+      - name: Run fast lint (oxlint)
+        working-directory: frontend
+        run: bun run lint:fast
+
       - name: Run type check
         working-directory: frontend
         run: bun run type-check

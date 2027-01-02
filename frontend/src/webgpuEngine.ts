@@ -263,7 +263,7 @@ export async function getClientTextSearch(query: string, limit = 10): Promise<Mo
 
   // Run optimized Cosine Similarity loop across all vectors
   const numMovies = cachedTitles.length;
-  const scores: { index: number; score: number }[] = new Array(numMovies);
+  const scores: { index: number; score: number }[] = [];
 
   for (let i = 0; i < numMovies; i++) {
     const movieOffset = i * 384;
@@ -280,7 +280,7 @@ export async function getClientTextSearch(query: string, limit = 10): Promise<Mo
              queryVector[j + 7] * cachedVectors[movieOffset + j + 7];
     }
 
-    scores[i] = { index: i, score: dot };
+    scores.push({ index: i, score: dot });
   }
 
   // Sort by score
@@ -352,7 +352,7 @@ export async function getClientRecommendations(movieId: number, limit = 10): Pro
   }
 
   const numMovies = cachedTitles.length;
-  const scores: { index: number; score: number }[] = new Array(numMovies);
+  const scores: { index: number; score: number }[] = [];
 
   for (let i = 0; i < numMovies; i++) {
     const movieOffset = i * 384;
@@ -369,7 +369,7 @@ export async function getClientRecommendations(movieId: number, limit = 10): Pro
              targetVector[j + 7] * cachedVectors[movieOffset + j + 7];
     }
 
-    scores[i] = { index: i, score: dot };
+    scores.push({ index: i, score: dot });
   }
 
   scores.sort((a, b) => b.score - a.score);

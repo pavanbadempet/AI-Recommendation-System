@@ -64,8 +64,8 @@ export class WordPieceTokenizer {
 
     // Limit sequence length to 128 tokens
     const finalIds = tokenIds.slice(0, 128);
-    const attentionMask = new Array(finalIds.length).fill(1);
-    const tokenTypeIds = new Array(finalIds.length).fill(0);
+    const attentionMask = Array.from({ length: finalIds.length }, () => 1);
+    const tokenTypeIds = Array.from({ length: finalIds.length }, () => 0);
 
     return {
       input_ids: finalIds,

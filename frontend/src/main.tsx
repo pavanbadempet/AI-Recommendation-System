@@ -66,6 +66,7 @@ import { DiagnosticsPanel, MetricTile, QualityPanel, ReadinessPanel, StatusBadge
 import { MovieSpotlight, RecommendationCard, RecommendationSkeletonGrid, ResultContextBar, type FeedbackValue, type ResultsKind } from "./components/RecommendationPanels";
 import { EngineeringSubnav, isEngineeringShowcasePage } from "./components/EngineeringSubnav";
 import { InnerPageOutlet, SuspenseFallback } from "./components/InnerPageOutlet";
+import { VirtualizedTitleList } from "./components/VirtualizedTitleList";
 import {
   dedupeMovies,
   handlePosterError,
@@ -307,7 +308,7 @@ function App() {
 
   const filteredTitles = React.useMemo(() => {
     const normalized = titleQuery.trim().toLowerCase();
-    if (!normalized) return titles.slice(0, 34);
+    if (!normalized) return titles.slice(0, 200);
     const scoreTitle = (title: string) => {
       const value = title.toLowerCase();
       const cleanValue = value.replace(/^the\s+/, "");
@@ -332,8 +333,7 @@ function App() {
           left.length - right.length ||
           left.value.localeCompare(right.value)
         );
-      })
-      .slice(0, 34);
+      });
   }, [titles, titleQuery]);
 
   const resultHeading =
@@ -377,7 +377,7 @@ function App() {
         surface: "web",
         auth_state: username ? "authenticated" : "anonymous",
         username: username || undefined,
-        ...(payload.metadata || {}),
+        ...payload.metadata,
       },
     };
     if (eventPayload.movie_id !== null && eventPayload.movie_id !== undefined && !eventPayload.content_id) {
@@ -1067,18 +1067,16 @@ function App() {
                     </div>
 
                     {showTitleSuggestions && mode === "title" && (
-                      <div className="title-list" style={{ maxHeight: "200px" }}>
-                        {filteredTitles.slice(0, 8).map((item) => (
-                          <button
-                            type="button"
-                            key={`${item.id}-${item.title}`}
-                            onClick={() => void chooseTitle(item, { autoRecommend: true })}
-                            style={{ fontSize: "0.82rem", padding: "8px 12px" }}
-                          >
-                            {item.title}
-                          </button>
-                        ))}
-                      </div>
+                      <VirtualizedTitleList
+                        items={filteredTitles}
+                        totalTitles={titles.length}
+                        catalogLoading={catalogState !== "ready"}
+                        onSelect={(item) => void chooseTitle(item, { autoRecommend: true })}
+                        className="title-list"
+                        maxHeight={200}
+                        rowHeight={36}
+                        buttonStyle={{ fontSize: "0.82rem", padding: "8px 12px" }}
+                      />
                     )}
                   </div>
                 </div>
@@ -1685,20 +1683,16 @@ function App() {
                     </div>
 
                     {showTitleSuggestions && mode === "title" && (
-                      <div className="title-list streamlit-title-list">
-                        {titles.length === 0 && catalogState !== "ready" && <span className="quiet-line">Loading movie catalog...</span>}
-                        {filteredTitles.slice(0, 12).map((item) => (
-                          <button
-                            type="button"
-                            key={`${item.id}-${item.title}`}
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => void chooseTitle(item, { autoRecommend: true })}
-                          >
-                            {item.title}
-                          </button>
-                        ))}
-                        {titles.length > 0 && filteredTitles.length === 0 && <span className="quiet-line">No title match. Try AI search mode.</span>}
-                      </div>
+                      <VirtualizedTitleList
+                        items={filteredTitles}
+                        totalTitles={titles.length}
+                        catalogLoading={catalogState !== "ready"}
+                        onSelect={(item) => void chooseTitle(item, { autoRecommend: true })}
+                        className="title-list streamlit-title-list"
+                        maxHeight={320}
+                        rowHeight={38}
+                        preventBlurOnMouseDown={true}
+                      />
                     )}
                   </div>
 

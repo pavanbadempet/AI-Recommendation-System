@@ -4,11 +4,27 @@ on:
   push:
     paths:
       - 'backend/rust_core/**'
+      - 'deny.toml'
   pull_request:
     paths:
       - 'backend/rust_core/**'
+      - 'deny.toml'
 
 jobs:
+  cargo-deny:
+    name: Cargo Deny (advisories, licenses, bans)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run cargo-deny check
+        uses: EmbarkStudios/cargo-deny-action@v2.1.5
+        with:
+          manifest-path: backend/rust_core/Cargo.toml
+          command: check
+          arguments: ""
+
   build-rust-core:
     name: Build Rust Python extension (maturin)
     runs-on: ubuntu-latest
