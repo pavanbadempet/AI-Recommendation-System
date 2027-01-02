@@ -43,7 +43,7 @@ COPY backend/rust_core ./backend/rust_core
 # Add musl target, build optimized release binary, and strip symbols
 WORKDIR /build/backend/rust_core
 RUN rustup target add x86_64-unknown-linux-musl && \
-    cargo build --target x86_64-unknown-linux-musl --release --bin apex_server && \
+    cargo build --target x86_64-unknown-linux-musl --release -p apex_server --bin apex_server && \
     strip target/x86_64-unknown-linux-musl/release/apex_server
 
 # ------------------------------------------------------------------------------

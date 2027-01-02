@@ -18,12 +18,51 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Run cargo-deny check
+      - name: Run cargo-deny check (rust_core)
         uses: EmbarkStudios/cargo-deny-action@v2.1.5
         with:
           manifest-path: backend/rust_core/Cargo.toml
           command: check
           arguments: ""
+
+      - name: Run cargo-deny check (apex_server)
+        uses: EmbarkStudios/cargo-deny-action@v2.1.5
+        with:
+          manifest-path: backend/rust_core/crates/apex_server/Cargo.toml
+          command: check
+          arguments: ""
+
+  apex-server-check:
+    name: Apex Server (clippy + tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            backend/rust_core/target
+          key: ${{ runner.os }}-apex-server-${{ hashFiles('backend/rust_core/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-apex-server-
+
+      - name: Clippy apex_server
+        working-directory: backend/rust_core
+        run: cargo clippy -p apex_server --all-targets -- -D warnings
+
+      - name: Test apex_server
+        working-directory: backend/rust_core
+        run: cargo test -p apex_server
 
   build-rust-core:
     name: Build Rust Python extension (maturin)

@@ -54,6 +54,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "apex_server"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "byteorder",
+ "chrono",
+ "memmap2",
+ "mimalloc",
+ "moka",
+ "parking_lot",
+ "rayon",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "sqlx",
+ "tokio",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
 name = "async-compression"
 version = "0.4.59"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1683,27 +1708,10 @@ dependencies = [
 name = "rust_core"
 version = "0.1.0"
 dependencies = [
- "axum",
- "byteorder",
- "chrono",
- "memmap2",
- "mimalloc",
- "moka",
  "numpy",
- "parking_lot",
  "pyo3",
  "rayon",
- "reqwest",
- "serde",
  "serde_json",
- "serde_urlencoded",
- "sqlx",
- "tokio",
- "tower-http 0.7.1",
- "tracing",
- "tracing-subscriber",
- "utoipa",
- "uuid",
 ]
 
 [[package]]
