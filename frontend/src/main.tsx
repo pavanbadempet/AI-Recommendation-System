@@ -3,24 +3,18 @@ import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, useLocation, useNavigate } from "react-router-dom";
 import { queryClient } from "./lib/queryClient";
+import {
+  getSessionId,
+  loadCachedLatestMovies,
+  loadCachedShowcaseMovies,
+  saveCachedLatestMovies,
+  saveCachedShowcaseMovies,
+  type BeforeInstallPromptEvent,
+  type SelectionSource,
+} from "./lib/appCache";
 import { getPageFromPath, getRouterBasename, isAppShellPage, pageToPath, type SearchMode } from "./lib/routes";
 import { initWebVitals } from "./lib/webVitals";
 import { useAppStore } from "./store/useAppStore";
-import {
-  Activity,
-  BarChart3,
-  Bookmark,
-  Database,
-  Film,
-  Gauge,
-  Loader2,
-  Search,
-  Server,
-  Sparkles,
-  X,
-  User,
-  LogOut,
-} from "lucide-react";
 import {
   apiGet,
   artifactHealth,
@@ -53,30 +47,21 @@ import "./styles.css";
 import "./apex-product.css";
 import "./profile-sota.css";
 import { ErrorBoundary } from "./ErrorBoundary";
-import {
-  safeGetLocalStorage,
-  safeSetLocalStorage,
-  safeGetSessionStorage,
-  safeSetSessionStorage,
-} from "./storage";
 import { SPOTLIGHT_IDS } from "./cinemaMeta";
 import { SpotlightPalette } from "./SpotlightPalette";
 import { MovieDialog } from "./components/MovieDialog";
-import { cn } from "./lib/utils";
+import { DesktopHeader } from "./components/DesktopHeader";
 import { HomePage } from "./components/HomePage";
-import { SEED_SHOWCASE_MOVIES } from "./seedShowcase";
+import { MobileShell } from "./components/MobileShell";
+import { SearchPage } from "./components/SearchPage";
 import { AuthModal } from "./components/AuthModal";
-import { DiagnosticsPanel, MetricTile, QualityPanel, ReadinessPanel, StatusBadge, healthLabel, qualityLabel, readinessLabel, type CatalogState } from "./components/StatusPanels";
-import { MovieSpotlight, RecommendationCard, RecommendationSkeletonGrid, ResultContextBar, type FeedbackValue, type ResultsKind } from "./components/RecommendationPanels";
+import { type CatalogState } from "./components/StatusPanels";
+import { type FeedbackValue, type ResultsKind } from "./components/RecommendationPanels";
 import { EngineeringSubnav, isEngineeringShowcasePage } from "./components/EngineeringSubnav";
 import { InnerPageOutlet, SuspenseFallback } from "./components/InnerPageOutlet";
-import { VirtualizedTitleList } from "./components/VirtualizedTitleList";
 import {
   dedupeMovies,
-  handlePosterError,
   loadRecentMovies,
-  movieYear,
-  posterUrl,
   prefetchMovie,
   saveRecentMovies,
   selectTitleLabel,
@@ -88,94 +73,10 @@ const PricingPage = React.lazy(() => import("./pages/Pricing").then(m => ({ defa
 const GettingStartedPage = React.lazy(() => import("./pages/GettingStarted").then(m => ({ default: m.GettingStartedPage })));
 const StatusPage = React.lazy(() => import("./pages/Status").then(m => ({ default: m.StatusPage })));
 
-
-const SESSION_STORAGE_KEY = "nova_session_id_v1";
-const SHOWCASE_STORAGE_KEY = "nova_cached_showcase_movies_v1";
-const LATEST_STORAGE_KEY = "nova_cached_latest_movies_v1";
 const TITLE_CATALOG_LIMIT = 5000;
 
 import { KNOWN_TRAILERS } from "./trailers";
 export { KNOWN_TRAILERS, getPageFromPath, pageToPath };
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-type SelectionSource = "title_search" | "semantic_search" | "search_result" | "recommendation_card" | "recent_pick";
-
-function loadCachedShowcaseMovies(): Movie[] {
-  try {
-    const raw = safeGetLocalStorage(SHOWCASE_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Movie[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.slice(0, 30).map((m) => ({
-          ...m,
-          trailer_key: m.trailer_key || KNOWN_TRAILERS[m.id] || null,
-        }));
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-  return SEED_SHOWCASE_MOVIES;
-}
-
-function saveCachedShowcaseMovies(movies: Movie[]) {
-  try {
-    if (movies.length > 0) {
-      safeSetLocalStorage(SHOWCASE_STORAGE_KEY, JSON.stringify(movies.slice(0, 30)));
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
-function loadCachedLatestMovies(): Movie[] {
-  try {
-    const raw = safeGetLocalStorage(LATEST_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Movie[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.slice(0, 30).map((m) => ({
-          ...m,
-          trailer_key: m.trailer_key || KNOWN_TRAILERS[m.id] || null,
-        }));
-      }
-    }
-  } catch {
-    /* ignore */
-  }
-  return SEED_SHOWCASE_MOVIES.slice().reverse();
-}
-
-function saveCachedLatestMovies(movies: Movie[]) {
-  try {
-    if (movies.length > 0) {
-      safeSetLocalStorage(LATEST_STORAGE_KEY, JSON.stringify(movies.slice(0, 30)));
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
-function createSessionId(): string {
-  if (typeof window !== "undefined" && window.crypto?.randomUUID) return window.crypto.randomUUID();
-  return `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function getSessionId(): string {
-  try {
-    const existing = safeGetSessionStorage(SESSION_STORAGE_KEY);
-    if (existing) return existing;
-    const next = createSessionId();
-    safeSetSessionStorage(SESSION_STORAGE_KEY, next);
-    return next;
-  } catch {
-    return createSessionId();
-  }
-}
 
 function App() {
   const location = useLocation();
@@ -900,552 +801,152 @@ function App() {
   // ── App Shell Pages (Browse, Search, Dashboard, KG, Eval, Profile, Admin) ─
   const isEngineeringShowcase = isEngineeringShowcasePage(page);
 
+  function resetSearchSelection(clearQuery = false) {
+    userStarted.current = true;
+    if (clearQuery) setTitleQuery("");
+    setSelectedMovie(null);
+    setResults([]);
+    setResultsKind("idle");
+    setRecommendationSource(null);
+    setDialogMovie(null);
+    setLastRecommendationRequestId(null);
+    setTitleSelectOpen(true);
+  }
+
+  function handleQueryInputChange(value: string, redirectToSearch = false) {
+    userStarted.current = true;
+    setMode(mode);
+    setTitleQuery(value);
+    if (redirectToSearch && page !== "search") {
+      navigateTo("search");
+    }
+    setTitleSelectOpen(true);
+    if (selectedMovie && value !== selectedTitleLabel) {
+      setSelectedMovie(null);
+      setResults([]);
+      setResultsKind("idle");
+      setRecommendationSource(null);
+      setDialogMovie(null);
+      setLastRecommendationRequestId(null);
+    }
+  }
+
+  function pickMovieAndRecommend(movie: Movie, source: SelectionSource) {
+    setTitleQuery(selectTitleLabel(movie));
+    selectMovie(movie, source);
+    void recommend(movie);
+  }
+
   if (isAppPage && isMobileMode) {
-    const mobileContent = (
-      <div className="iphone-screen">
-        <div className="mobile-screen-orb" />
-
-        {/* Simplified Sticky Header */}
-        <header className="topbar sticky top-0 z-[100] w-full">
-          <button className="brand-logo text-[1.3rem]" type="button" onClick={openHome}>NOVA</button>
-          <div className="topbar-right gap-3">
-            <StatusBadge state={catalogState} backend={backend} />
-            {username ? (
-              <div className="user-profile-menu px-3 py-1">
-                <button className="profile-btn" type="button" onClick={() => navigateTo("profile")}>
-                  <strong>{username}</strong>
-                </button>
-              </div>
-            ) : (
-              <button className="signin-nav-btn" type="button" onClick={() => setShowAuthModal(true)}>
-                Sign In
-              </button>
-            )}
-          </div>
-        </header>
-
-        {isEngineeringShowcase && (
-          <EngineeringSubnav activePage={page} onNavigate={navigateTo} />
-        )}
-
-        {/* Content Area */}
-        <div className="mobile-shell-content">
-          {page === "home" && (
-            <HomePage
-              movies={homeMovies}
-              heroIndex={homeHeroIndex}
-              loading={homeLoading}
-              error={homeError}
-              onHeroIndex={setHomeHeroIndex}
-              onOpenMovie={setDialogMovie}
-              recentMovies={recentMovies}
-              forYouMovies={forYouMovies}
-              forYouLoading={forYouLoading}
-              latestMovies={latestMovies}
-              latestLoading={latestLoading}
-              homeMode={homeMode}
-              onToggleMode={setHomeMode}
-              onHoverMovie={_prefetchMovieIntent}
-              onTrailerResolved={handleTrailerResolvedInApp}
-              onToggleWatchlist={handleWatchlistToggle}
-            />
-          )}
-
-          {page === "search" && (
-            <main className="search-page-layout">
-              {/* Metrics strip in 2x2 grid */}
-              <section className="metrics-strip mb-4 grid grid-cols-2 gap-2" aria-label="Platform snapshot">
-                <MetricTile icon={<Database size={14} />} label="Catalog" value={catalogValue ? catalogValue.toLocaleString() : "Loading"} />
-                <MetricTile icon={<Server size={14} />} label="Readiness" value={readinessLabel(readinessReport)} />
-                <MetricTile icon={<Gauge size={14} />} label="Quality" value={qualityLabel(qualityReport)} />
-                <MetricTile icon={<Activity size={14} />} label="Artifacts" value={healthLabel(artifactReport)} />
-              </section>
-
-              <section className="workspace flex flex-col gap-4">
-                <div className="control-panel rounded-2xl p-4">
-                  <div className="title-select" ref={titleSelectRef}>
-                    <div className="search-box title-select-box px-2 py-1">
-                      {mode === "semantic" ? <Sparkles size={16} className="mode-icon-semantic" /> : <Search size={16} />}
-                      <input
-                        id="title-search"
-                        value={titleQuery}
-                        onChange={(event) => {
-                          userStarted.current = true;
-                          setMode(mode);
-                          setTitleQuery(event.target.value);
-                          setTitleSelectOpen(true);
-                          if (selectedMovie && event.target.value !== selectedTitleLabel) {
-                            setSelectedMovie(null);
-                            setResults([]);
-                            setResultsKind("idle");
-                            setRecommendationSource(null);
-                            setDialogMovie(null);
-                            setLastRecommendationRequestId(null);
-                          }
-                        }}
-                        onFocus={() => setTitleSelectOpen(true)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Escape") {
-                            setTitleSelectOpen(false);
-                            return;
-                          }
-                          if (event.key === "Enter") {
-                            event.preventDefault();
-                            setTitleSelectOpen(false);
-                            void runSearch(mode);
-                          }
-                        }}
-                        placeholder={mode === "title" ? "Movie title..." : "Plot, mood..."}
-                        className="text-[0.82rem]"
-                      />
-                      <button
-                        className={cn(
-                          "mode-toggle-btn px-2 py-1 text-[0.75rem]",
-                          mode === "semantic" && "semantic-active",
-                        )}
-                        type="button"
-                        onClick={() => setMode(mode === "title" ? "semantic" : "title")}
-                      >
-                        {mode === "semantic" ? <Sparkles size={12} /> : <Search size={12} />}
-                      </button>
-                    </div>
-
-                    {showTitleSuggestions && mode === "title" && (
-                      <VirtualizedTitleList
-                        items={filteredTitles}
-                        totalTitles={titles.length}
-                        catalogLoading={catalogState !== "ready"}
-                        onSelect={(item) => void chooseTitle(item, { autoRecommend: true })}
-                        className="title-list"
-                        maxHeight={200}
-                        rowHeight={36}
-                        buttonStyle={{ fontSize: "0.82rem", padding: "8px 12px" }}
-                      />
-                    )}
-                  </div>
-                </div>
-
-                <div className="result-panel">
-                  {selectedMovie && !isEditingTitle ? (
-                    <MovieSpotlight
-                      movie={selectedMovie}
-                      loading={loadingRecs}
-                      onRecommend={() => void recommend()}
-                      userId={username}
-                      sessionId={sessionId}
-                    />
-                  ) : null}
-
-                  {isSearching || loadingRecs ? (
-                    <div className="flex justify-center p-10">
-                      <Loader2 className="spin text-[var(--accent)]" size={28} />
-                    </div>
-                  ) : results.length > 0 ? (
-                    <section className="results-section">
-                      <div className="section-title mt-3 mb-1.5 text-[0.95rem]">
-                        <h2>{resultsKind === "recommendations" ? "Similar Movies" : "Search Results"}</h2>
-                      </div>
-                      <div className="poster-grid grid grid-cols-2 gap-2.5">
-                        {results.map((movie, index) => (
-                          <RecommendationCard
-                            key={`${movie.id}-${movie.title}`}
-                            movie={movie}
-                            rank={index + 1}
-                            onSelect={selectResultMovie}
-                            feedback={feedbackByMovieId[movie.id]}
-                            onFeedback={recordFeedback}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  ) : (
-                    /* Show trending keywords and popular searches on mobile search if empty */
-                    !selectedMovie && (
-                      <div className="search-suggestions mt-4">
-                        <div className="mb-5">
-                          <span className="text-[0.72rem] font-bold tracking-[0.05em] text-[var(--accent)] uppercase">Intent filter</span>
-                          <h3 className="mt-0.5 mb-2.5 font-[var(--font-headline)] text-[0.95rem] font-bold text-white">Trending Searches</h3>
-                          <div className="search-tags flex flex-wrap gap-2">
-                            {["Batman", "Godfather", "Inception", "Sci-Fi", "Action", "Thriller"].map((tag) => (
-                              <button
-                                key={tag}
-                                className="suggestion-tag-btn"
-                                type="button"
-                                onClick={() => {
-                                  setTitleQuery(tag);
-                                  void runSearch("title", tag);
-                                }}
-                              >
-                                {tag}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {latestMovies.length > 0 && (
-                          <div>
-                            <div className="section-title mt-4 mb-2.5 text-[0.95rem]">
-                              <h2>Popular Searches</h2>
-                            </div>
-                            <div className="poster-grid grid grid-cols-2 gap-3">
-                              {latestMovies.slice(0, 4).map((movie) => (
-                                <button
-                                  type="button"
-                                  key={`mobile-popular-${movie.id}`}
-                                  className="popular-search-card flex cursor-pointer flex-col gap-2 rounded-2xl border border-white/[0.05] bg-white/[0.02] p-2.5 text-left transition-all duration-200"
-                                  onPointerEnter={() => prefetchMovie(movie.id)}
-                                  onClick={() => {
-                                    setTitleQuery(selectTitleLabel(movie));
-                                    selectMovie(movie, "title_search");
-                                    void recommend(movie);
-                                  }}
-                                >
-                                  <img
-                                    src={posterUrl(movie.poster_path)}
-                                    alt={movie.title}
-                                    loading="lazy"
-                                    onError={handlePosterError}
-                                    className="aspect-[2/3] w-full rounded-[10px] object-cover"
-                                  />
-                                  <div className="flex flex-col gap-0.5 overflow-hidden">
-                                    <strong className="overflow-hidden text-[0.8rem] text-ellipsis whitespace-nowrap text-white">{movie.title}</strong>
-                                    <span className="text-[0.75rem] text-[var(--muted)]">{movieYear(movie)}</span>
-                                  </div>
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-            </main>
-          )}
-
-          <InnerPageOutlet
-            page={page}
-            titles={titles}
-            token={token}
-            username={username}
-            onSelectMovie={(movie) => setDialogMovie(movie)}
-            onRequestLogin={() => setShowAuthModal(true)}
-            onNavigate={navigateTo}
-          />
-        </div>
-
-        {/* Bottom Navigation Bar */}
-        <nav className="mobile-nav-bar" aria-label="Mobile navigation">
-          <button
-            className={`mobile-nav-tab ${page === "home" ? "active" : ""}`}
-            type="button"
-            onClick={() => { openHome(); setShowMoreDrawer(false); }}
-          >
-            <Film size={20} />
-            <span>Discover</span>
-          </button>
-          <button
-            className={`mobile-nav-tab ${page === "search" ? "active" : ""}`}
-            type="button"
-            onClick={() => { openSearch(); setShowMoreDrawer(false); }}
-          >
-            <Search size={20} />
-            <span>Search</span>
-          </button>
-          <button
-            className={`mobile-nav-tab ${page === "profile" ? "active" : ""}`}
-            type="button"
-            onClick={() => { navigateTo("profile"); setShowMoreDrawer(false); }}
-          >
-            <Bookmark size={20} />
-            <span>Watchlist</span>
-          </button>
-          <button
-            className={`mobile-nav-tab ${isEngineeringShowcasePage(page) ? "active" : ""}`}
-            type="button"
-            onClick={() => { navigateTo("data-platform"); setShowMoreDrawer(false); }}
-          >
-            <Database size={20} />
-            <span>MLOps</span>
-          </button>
-          <button
-            className={`mobile-nav-tab ${showMoreDrawer || page === "admin" ? "active" : ""}`}
-            type="button"
-            onClick={() => setShowMoreDrawer(true)}
-          >
-            <User size={20} />
-            <span>Account</span>
-          </button>
-        </nav>
-
-        {/* Slide-up bottom sheet drawer for "More" options */}
-        {showMoreDrawer && (
-          <div className="mobile-bottom-sheet-overlay" onClick={() => setShowMoreDrawer(false)} role="presentation">
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events */}
-            <div className="mobile-bottom-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="More navigation options">
-              <div className="sheet-handle" />
-              <h3 className="sheet-title">More Options</h3>
-              <div className="sheet-links">
-                {username && (
-                  <button
-                    className="sheet-link-btn"
-                    type="button"
-                    onClick={() => { navigateTo("profile"); setShowMoreDrawer(false); }}
-                  >
-                    <User size={18} />
-                    <span>My Profile</span>
-                  </button>
-                )}
-                <button
-                  className="sheet-link-btn"
-                  type="button"
-                  onClick={() => { navigateTo("dashboard"); setShowMoreDrawer(false); }}
-                >
-                  <Activity size={18} />
-                  <span>System Dashboard</span>
-                </button>
-                {username === "admin" && (
-                  <button
-                    className="sheet-link-btn"
-                    type="button"
-                    onClick={() => { navigateTo("admin"); setShowMoreDrawer(false); }}
-                  >
-                    <Server size={18} />
-                    <span>Admin Panel</span>
-                  </button>
-                )}
-                <button
-                  className="sheet-link-btn"
-                  type="button"
-                  onClick={() => { navigateTo("status"); setShowMoreDrawer(false); }}
-                >
-                  <Database size={18} />
-                  <span>System Status</span>
-                </button>
-                <button
-                  className="sheet-link-btn border-emerald-500/20 bg-emerald-500/[0.08] text-emerald-400"
-                  type="button"
-                  onClick={async () => {
-                    if (deferredPrompt) {
-                      deferredPrompt.prompt();
-                      const { outcome } = await deferredPrompt.userChoice;
-                      if (outcome === "accepted") {
-                        setDeferredPrompt(null);
-                      }
-                    } else {
-                      window.alert("To install this app on your phone:\n\n1. Tap the Share button in your mobile browser.\n2. Select 'Add to Home Screen'.\n3. Launch Nova directly from your home screen!");
-                    }
-                    setShowMoreDrawer(false);
-                  }}
-                >
-                  <Sparkles size={18} />
-                  <span>Download / Install App</span>
-                </button>
-
-                {username ? (
-                  <button
-                    className="sheet-link-btn logout"
-                    type="button"
-                    onClick={() => {
-                      logout();
-                      openHome();
-                    }}
-                  >
-                    <LogOut size={18} />
-                    <span>Sign Out</span>
-                  </button>
-                ) : (
-                  <button
-                    className="sheet-link-btn bg-[var(--accent)] font-bold text-[var(--accent-ink)]"
-                    type="button"
-                    onClick={() => { setShowAuthModal(true); setShowMoreDrawer(false); }}
-                  >
-                    <User size={18} />
-                    <span>Sign In</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {dialogMovie && (
-          <MovieDialog
-            movie={dialogMovie}
-            feedback={feedbackByMovieId[dialogMovie.id]}
-            onFeedback={recordFeedback}
-            onRating={recordRating}
-            onWatchlistToggle={handleWatchlistToggle}
-            relatedMovies={homeMovies}
-            onSelectMovie={setDialogMovie}
-            onClose={() => setDialogMovie(null)}
-          />
-        )}
-        {showAuthModal && (
-          <AuthModal
-            onLogin={setAuth}
-            onClose={() => setShowAuthModal(false)}
-          />
-        )}
-      </div>
+    return (
+      <MobileShell
+        page={page}
+        isEngineeringShowcase={isEngineeringShowcase}
+        catalogState={catalogState}
+        backend={backend}
+        username={username}
+        token={token}
+        titles={titles}
+        filteredTitles={filteredTitles}
+        homeMovies={homeMovies}
+        homeHeroIndex={homeHeroIndex}
+        homeLoading={homeLoading}
+        homeError={homeError}
+        recentMovies={recentMovies}
+        forYouMovies={forYouMovies}
+        forYouLoading={forYouLoading}
+        latestMovies={latestMovies}
+        latestLoading={latestLoading}
+        homeMode={homeMode}
+        catalogValue={catalogValue}
+        readinessReport={readinessReport}
+        qualityReport={qualityReport}
+        artifactReport={artifactReport}
+        mode={mode}
+        titleQuery={titleQuery}
+        titleSelectRef={titleSelectRef}
+        showTitleSuggestions={showTitleSuggestions}
+        selectedMovie={selectedMovie}
+        isEditingTitle={isEditingTitle}
+        isSearching={isSearching}
+        loadingRecs={loadingRecs}
+        results={results}
+        resultsKind={resultsKind}
+        feedbackByMovieId={feedbackByMovieId}
+        sessionId={sessionId}
+        showMoreDrawer={showMoreDrawer}
+        deferredPrompt={deferredPrompt}
+        dialogMovie={dialogMovie}
+        showAuthModal={showAuthModal}
+        onOpenHome={openHome}
+        onOpenSearch={openSearch}
+        onNavigate={navigateTo}
+        onHeroIndex={setHomeHeroIndex}
+        onToggleMode={setHomeMode}
+        onHoverMovie={_prefetchMovieIntent}
+        onTrailerResolved={handleTrailerResolvedInApp}
+        onWatchlistToggle={handleWatchlistToggle}
+        onTitleQueryChange={(value) => handleQueryInputChange(value)}
+        onTitleFocus={() => setTitleSelectOpen(true)}
+        onTitleEscape={() => setTitleSelectOpen(false)}
+        onSubmitSearch={(searchMode, queryOverride) => {
+          setTitleSelectOpen(false);
+          if (queryOverride) setTitleQuery(queryOverride);
+          void runSearch(searchMode, queryOverride);
+        }}
+        onToggleSearchMode={() => setMode(mode === "title" ? "semantic" : "title")}
+        onChooseTitle={(item) => void chooseTitle(item, { autoRecommend: true })}
+        onRecommend={(movie) => void recommend(movie)}
+        onSelectResultMovie={selectResultMovie}
+        onRecordFeedback={recordFeedback}
+        onRecordRating={recordRating}
+        onPickPopular={(movie) => pickMovieAndRecommend(movie, "title_search")}
+        onSetDialogMovie={setDialogMovie}
+        onSetShowMoreDrawer={setShowMoreDrawer}
+        onClearDeferredPrompt={() => setDeferredPrompt(null)}
+        onSetShowAuthModal={setShowAuthModal}
+        onLogin={setAuth}
+        onLogout={() => {
+          logout();
+          openHome();
+        }}
+      />
     );
-
-    return mobileContent;
   }
 
   // ── App Shell Pages (Browse, Search, Dashboard, KG, Eval, Profile, Admin) ─
   if (isAppPage) {
-    const isEngineeringShowcase = isEngineeringShowcasePage(page);
-    const cinemaLinks: { id: AppPage; label: string; action: () => void }[] = [
-      { id: "home", label: "Discover", action: openHome },
-      { id: "search", label: "Search", action: openSearch },
-      { id: "profile", label: "Watchlist", action: () => navigateTo("profile") },
-    ];
-
     return (
       <div className="app-container" id="main-content">
         <a href="#main-content" className="skip-link">Skip to main content</a>
 
-        {/* Unified Sticky top navigation header */}
-        <header className="topbar">
-          <div className="topbar-left">
-            <div className="flex items-center">
-              <button className="brand-logo" type="button" onClick={openHome} aria-label="NOVA Home">NOVA</button>
-            </div>
-            <nav className="topbar-links" aria-label="Main navigation">
-              {cinemaLinks.map((link) => (
-                <button
-                  key={link.id}
-                  className={`topbar-link ${page === link.id ? "active" : ""}`}
-                  type="button"
-                  onClick={link.action}
-                >
-                  {link.label}
-                </button>
-              ))}
-              <span className="topbar-nav-divider" aria-hidden="true" />
-              <button
-                className={`topbar-link ${isEngineeringShowcase ? "active" : ""}`}
-                type="button"
-                onClick={() => navigateTo("data-platform")}
-              >
-                Lakehouse & MLOps
-              </button>
-            </nav>
-          </div>
-          <div className="topbar-right">
-            {/* Header Search Box */}
-            <div className="topbar-search">
-              {mode === "semantic" ? <Sparkles size={14} className="mode-icon-semantic" /> : <Search size={14} />}
-              <input
-                type="text"
-                aria-label="Quick movie search"
-                placeholder={mode === "title" ? "Search..." : "Describe mood..."}
-                value={titleQuery}
-                onChange={(event) => {
-                  userStarted.current = true;
-                  setMode(mode);
-                  setTitleQuery(event.target.value);
-                  if (page !== "search") {
-                    navigateTo("search");
-                  }
-                  setTitleSelectOpen(true);
-                  if (selectedMovie && event.target.value !== selectedTitleLabel) {
-                    setSelectedMovie(null);
-                    setResults([]);
-                    setResultsKind("idle");
-                    setRecommendationSource(null);
-                    setDialogMovie(null);
-                    setLastRecommendationRequestId(null);
-                  }
-                }}
-                onFocus={() => {
-                  if (page !== "search") {
-                    navigateTo("search");
-                  }
-                  setTitleSelectOpen(true);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    setTitleSelectOpen(false);
-                    return;
-                  }
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    setTitleSelectOpen(false);
-                    void runSearch(mode);
-                  }
-                }}
-              />
-              <button
-                className="topbar-kbd-trigger"
-                type="button"
-                aria-label="Open Spotlight command palette (Ctrl+K)"
-                title="Quick jump (⌘K / Ctrl+K)"
-                onClick={() => setShowPalette(true)}
-              >
-                ⌘K
-              </button>
-              <button
-                className={cn(
-                  "header-mode-toggle flex cursor-pointer items-center rounded-full border-0 bg-transparent p-1 transition-all duration-200",
-                  mode === "semantic" ? "semantic-active text-[var(--cinema-cyan)]" : "text-[var(--quiet)]",
-                )}
-                type="button"
-                title={mode === "title" ? "Switch to AI/Plot search" : "Switch to Title search"}
-                onClick={() => {
-                  setMode(mode === "title" ? "semantic" : "title");
-                }}
-              >
-                <Sparkles size={14} />
-              </button>
-              {titleQuery && (
-                <button
-                  className="clear-search-btn flex cursor-pointer items-center border-0 bg-transparent p-0.5 text-[var(--quiet)]"
-                  type="button"
-                  aria-label="Clear search query"
-                  onClick={() => {
-                    userStarted.current = true;
-                    setTitleQuery("");
-                    setSelectedMovie(null);
-                    setResults([]);
-                    setResultsKind("idle");
-                    setRecommendationSource(null);
-                    setDialogMovie(null);
-                    setLastRecommendationRequestId(null);
-                    setTitleSelectOpen(true);
-                  }}
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-            {username ? (
-              <div className="user-profile-menu">
-                <button className="profile-btn" type="button" onClick={() => navigateTo("profile")}>
-                  <User size={14} aria-hidden="true" /> <span className="profile-greet">Hi, </span><strong>{username}</strong>
-                </button>
-                <button
-                  className="logout-btn"
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    openHome();
-                  }}
-                  title="Logout"
-                  aria-label="Logout"
-                >
-                  <LogOut size={14} aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <button className="signin-nav-btn" type="button" onClick={() => setShowAuthModal(true)}>
-                Sign In
-              </button>
-            )}
-          </div>
-        </header>
+        <DesktopHeader
+          page={page}
+          mode={mode}
+          titleQuery={titleQuery}
+          username={username}
+          onOpenHome={openHome}
+          onOpenSearch={openSearch}
+          onNavigate={navigateTo}
+          onQueryChange={(value) => handleQueryInputChange(value, true)}
+          onQueryFocus={() => {
+            if (page !== "search") navigateTo("search");
+            setTitleSelectOpen(true);
+          }}
+          onQueryEscape={() => setTitleSelectOpen(false)}
+          onSubmitSearch={() => {
+            setTitleSelectOpen(false);
+            void runSearch(mode);
+          }}
+          onClearQuery={() => resetSearchSelection(true)}
+          onToggleMode={() => setMode(mode === "title" ? "semantic" : "title")}
+          onOpenPalette={() => setShowPalette(true)}
+          onRequestLogin={() => setShowAuthModal(true)}
+          onLogout={() => {
+            logout();
+            openHome();
+          }}
+        />
 
         {isEngineeringShowcase && (
           <EngineeringSubnav activePage={page} onNavigate={navigateTo} />
@@ -1475,294 +976,67 @@ function App() {
           )}
 
           {page === "search" && (
-            <main className="search-page-layout">
-              <section className="metrics-strip" aria-label="Platform snapshot">
-                <MetricTile icon={<Database size={18} />} label="Catalog" value={catalogValue ? catalogValue.toLocaleString() : "Loading"} />
-                <MetricTile icon={<Server size={18} />} label="Readiness" value={readinessLabel(readinessReport)} />
-                <MetricTile icon={<BarChart3 size={18} />} label="Ranking" value={rankerValue} />
-                <MetricTile icon={<Gauge size={18} />} label="Quality" value={qualityLabel(qualityReport)} />
-                <MetricTile icon={<Activity size={18} />} label="Artifacts" value={healthLabel(artifactReport)} />
-              </section>
-
-              <section className="workspace">
-                <div className="control-panel">
-
-                  <div className="control-heading">
-                    <Search size={44} />
-                    <h1>Search & Discover</h1>
-                  </div>
-
-                  <div className="search-mode-tabs">
-                    <button
-                      className={`search-mode-tab ${mode === "title" ? "active" : ""}`}
-                      type="button"
-                      onClick={() => {
-                        setMode("title");
-                        userStarted.current = true;
-                      }}
-                    >
-                      <Search size={14} />
-                      Title Search
-                    </button>
-                    <button
-                      className={`search-mode-tab ${mode === "semantic" ? "active" : ""}`}
-                      type="button"
-                      onClick={() => {
-                        setMode("semantic");
-                        userStarted.current = true;
-                      }}
-                    >
-                      <Sparkles size={14} />
-                      AI Semantic Search
-                    </button>
-                  </div>
-
-                  <div
-                    className="title-select"
-                    ref={titleSelectRef}
-                    onBlur={(event) => {
-                      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                        setTitleSelectOpen(false);
-                      }
-                    }}
-                  >
-                    <div className="search-box title-select-box relative flex w-full items-center">
-                      {mode === "semantic" ? <Sparkles size={18} className="mode-icon-semantic shrink-0 text-[var(--cinema-cyan)]" /> : <Search size={18} className="shrink-0 text-[var(--quiet)]" />}
-                      <input
-                        id="title-search"
-                        value={titleQuery}
-                        onChange={(event) => {
-                          userStarted.current = true;
-                          setMode(mode);
-                          setTitleQuery(event.target.value);
-                          setTitleSelectOpen(true);
-                          if (selectedMovie && event.target.value !== selectedTitleLabel) {
-                            setSelectedMovie(null);
-                            setResults([]);
-                          }
-                        }}
-                        onFocus={() => setTitleSelectOpen(true)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Escape") {
-                            setTitleSelectOpen(false);
-                            return;
-                          }
-                          if (event.key === "Enter") {
-                            event.preventDefault();
-                            setTitleSelectOpen(false);
-                            void runSearch(mode);
-                          }
-                        }}
-                        placeholder={mode === "title" ? "Search by title, e.g. Inception..." : "Describe a plot, mood, or genre..."}
-                        className="ml-2 flex-1"
-                      />
-                      {hasTitleQuery && (
-                        <button
-                          className="clear-title mr-2 grid cursor-pointer place-items-center border-0 bg-transparent p-1 text-[var(--muted)]"
-                          type="button"
-                          aria-label="Clear selected title"
-                          onClick={() => {
-                            userStarted.current = true;
-                            setTitleQuery("");
-                            setSelectedMovie(null);
-                            setResults([]);
-                            setResultsKind("idle");
-                            setRecommendationSource(null);
-                            setDialogMovie(null);
-                            setLastRecommendationRequestId(null);
-                            setTitleSelectOpen(true);
-                          }}
-                        >
-                          <X size={16} />
-                        </button>
-                      )}
-                      <button
-                        className="search-btn-primary"
-                        type="button"
-                        onClick={() => runSearch(mode)}
-                        aria-label="Search"
-                      >
-                        {mode === "semantic" ? <Sparkles size={14} /> : <Search size={14} />}
-                        <span>Search</span>
-                      </button>
-                    </div>
-
-                    {showTitleSuggestions && mode === "title" && (
-                      <VirtualizedTitleList
-                        items={filteredTitles}
-                        totalTitles={titles.length}
-                        catalogLoading={catalogState !== "ready"}
-                        onSelect={(item) => void chooseTitle(item, { autoRecommend: true })}
-                        className="title-list streamlit-title-list"
-                        maxHeight={320}
-                        rowHeight={38}
-                        preventBlurOnMouseDown={true}
-                      />
-                    )}
-                  </div>
-
-                  {showNotice && (
-                    <div className={`notice ${catalogState}`}>
-                      <span>{notice}</span>
-                      <button type="button" onClick={() => void bootstrap(true)}>
-                        Retry now
-                      </button>
-                    </div>
-                  )}
-
-                  <details className="ops-details">
-                    <summary>
-                      <span>Platform signals</span>
-                      <small>{readinessLabel(readinessReport)} readiness</small>
-                    </summary>
-                    <div className="ops-stack">
-                      <ReadinessPanel report={readinessReport} loading={signalsLoading} onRefresh={loadOperationalSignals} />
-                      <DiagnosticsPanel health={artifactReport} />
-                      <QualityPanel report={qualityReport} />
-                    </div>
-                  </details>
-                </div>
-
-                <div className="result-panel">
-                  {selectedMovie && !isEditingTitle ? (
-                    <MovieSpotlight
-                      movie={selectedMovie}
-                      loading={loadingRecs}
-                      onRecommend={() => void recommend()}
-                      userId={username}
-                      sessionId={sessionId}
-                    />
-                  ) : null}
-
-                  {isSearching ? (
-                    <RecommendationSkeletonGrid
-                      eyebrow={mode === "semantic" ? "AI Semantic Search" : "Catalog Search"}
-                      heading={mode === "semantic" ? "Searching catalog by intent..." : "Searching movie database..."}
-                    />
-                  ) : loadingRecs ? (
-                    <RecommendationSkeletonGrid
-                      eyebrow="Ensemble pipeline"
-                      heading="Generating recommendations..."
-                    />
-                  ) : results.length > 0 ? (
-                    <section className="results-section">
-                      <div className="section-title">
-                        <div>
-                          <span>{resultsKind === "recommendations" ? "Ranked set" : "Catalog results"}</span>
-                          <h2>{resultHeading}</h2>
-                          {feedbackNotice && <small className="feedback-status">{feedbackNotice}</small>}
-                        </div>
-                        <strong>{results.length} titles</strong>
-                      </div>
-                      <ResultContextBar
-                        kind={resultsKind}
-                        backend={backend}
-                        sourceMovie={recommendationSource || selectedMovie}
-                        requestId={lastRecommendationRequestId}
-                        query={activeQuery}
-                      />
-                      <div className="poster-grid">
-                        {results.map((movie, index) => (
-                          <RecommendationCard
-                            key={`${movie.id}-${movie.title}`}
-                            movie={movie}
-                            rank={index + 1}
-                            onSelect={selectResultMovie}
-                            feedback={feedbackByMovieId[movie.id]}
-                            onFeedback={recordFeedback}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  ) : results.length === 0 && resultsKind === "search" && titleQuery.trim() && !isSearching && !isSelecting ? (
-                    <section className="results-section no-results">
-                      <div className="px-6 py-12 text-center text-[var(--muted)]">
-                        <Film size={48} className="mb-4 opacity-50" />
-                        <h3>No matches found for &quot;{titleQuery}&quot;</h3>
-                        <p className="text-[0.9rem]">Try checking your spelling or describe a plot using our AI Search mode!</p>
-                      </div>
-                    </section>
-                  ) : resultsKind === "idle" && titleQuery.trim() && !isSearching && !isSelecting ? (
-                    <section className="results-section no-results">
-                      <div className="px-6 py-12 text-center text-[var(--muted)]">
-                        <Sparkles size={48} className="mode-icon-semantic mb-4 text-[var(--accent)] opacity-50" />
-                        <h3>Press Enter to search by intent</h3>
-                        <p className="text-[0.9rem]">Type your query and press Enter, or wait a moment for AI Search to automatically run.</p>
-                      </div>
-                    </section>
-                  ) : !titleQuery.trim() ? (
-                    <section className="results-section">
-                      <div className="section-title">
-                        <div>
-                          <span>Trending</span>
-                          <h2>Popular Searches</h2>
-                        </div>
-                      </div>
-                      <div className="poster-grid">
-                        {latestMovies.slice(0, 6).map((movie) => (
-                          <button
-                            type="button"
-                            key={`popular-${movie.id}`}
-                            className="popular-search-card"
-                            onPointerEnter={() => prefetchMovie(movie.id)}
-                            onClick={() => {
-                              setTitleQuery(selectTitleLabel(movie));
-                              selectMovie(movie, "title_search");
-                              void recommend(movie);
-                            }}
-                          >
-                            <img
-                              src={posterUrl(movie.poster_path)}
-                              alt={movie.title}
-                              loading="lazy"
-                              onError={handlePosterError}
-                              className="aspect-[2/3] w-full rounded-[10px] object-cover"
-                            />
-                            <strong className="line-clamp-1 text-[0.9rem] text-white">{movie.title}</strong>
-                            <span className="text-[0.78rem] text-[var(--muted)]">{movieYear(movie)}</span>
-                          </button>
-                        ))}
-                      </div>
-
-                      {recentMovies.length > 0 && (
-                        <div className="recent-picks-section mt-6">
-                          <div className="section-title mb-3">
-                            <div>
-                              <span>Recent</span>
-                              <h2>Recent Picks</h2>
-                            </div>
-                          </div>
-                          <div className="recent-list flex gap-3 overflow-x-auto pb-2">
-                            {recentMovies.map((movie) => (
-                              <button
-                                type="button"
-                                key={`recent-${movie.id}`}
-                                className="recent-pick-pill"
-                                onPointerEnter={() => prefetchMovie(movie.id)}
-                                onClick={() => {
-                                  setTitleQuery(selectTitleLabel(movie));
-                                  selectMovie(movie, "recent_pick");
-                                  void recommend(movie);
-                                }}
-                              >
-                                <img
-                                  src={posterUrl(movie.poster_path)}
-                                  alt=""
-                                  loading="lazy"
-                                  onError={handlePosterError}
-                                  className="aspect-[2/3] w-8 rounded object-cover"
-                                />
-                                <span className="overflow-hidden text-[0.85rem] text-ellipsis whitespace-nowrap text-[var(--text)]">{movie.title}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </section>
-                  ) : null}
-                </div>
-              </section>
-            </main>
+            <SearchPage
+              mode={mode}
+              titleQuery={titleQuery}
+              activeQuery={activeQuery}
+              hasTitleQuery={hasTitleQuery}
+              isEditingTitle={isEditingTitle}
+              showTitleSuggestions={showTitleSuggestions}
+              titleSelectRef={titleSelectRef}
+              filteredTitles={filteredTitles}
+              totalTitles={titles.length}
+              catalogState={catalogState}
+              catalogValue={catalogValue}
+              rankerValue={rankerValue}
+              readinessReport={readinessReport}
+              artifactReport={artifactReport}
+              qualityReport={qualityReport}
+              signalsLoading={signalsLoading}
+              showNotice={showNotice}
+              notice={notice}
+              backend={backend}
+              selectedMovie={selectedMovie}
+              results={results}
+              resultsKind={resultsKind}
+              resultHeading={resultHeading}
+              recommendationSource={recommendationSource}
+              lastRecommendationRequestId={lastRecommendationRequestId}
+              feedbackByMovieId={feedbackByMovieId}
+              feedbackNotice={feedbackNotice}
+              isSearching={isSearching}
+              isSelecting={isSelecting}
+              loadingRecs={loadingRecs}
+              latestMovies={latestMovies}
+              recentMovies={recentMovies}
+              username={username}
+              sessionId={sessionId}
+              onSelectMode={(nextMode) => {
+                setMode(nextMode);
+                userStarted.current = true;
+              }}
+              onTitleQueryChange={(value) => handleQueryInputChange(value)}
+              onTitleFocus={() => setTitleSelectOpen(true)}
+              onTitleBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setTitleSelectOpen(false);
+                }
+              }}
+              onTitleEscape={() => setTitleSelectOpen(false)}
+              onSubmitSearch={() => {
+                setTitleSelectOpen(false);
+                void runSearch(mode);
+              }}
+              onClearTitle={() => resetSearchSelection(true)}
+              onChooseTitle={(item) => void chooseTitle(item, { autoRecommend: true })}
+              onRetryBootstrap={() => void bootstrap(true)}
+              onRefreshSignals={loadOperationalSignals}
+              onRecommend={(movie) => void recommend(movie)}
+              onSelectResultMovie={selectResultMovie}
+              onRecordFeedback={recordFeedback}
+              onPickPopular={(movie) => pickMovieAndRecommend(movie, "title_search")}
+              onPickRecent={(movie) => pickMovieAndRecommend(movie, "recent_pick")}
+            />
           )}
 
           <InnerPageOutlet
