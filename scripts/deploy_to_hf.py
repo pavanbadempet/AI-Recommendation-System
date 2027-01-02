@@ -27,7 +27,6 @@ ignore_patterns = [
     "target/*",
     "*/target/*",
     "backend/rust_core/target/*",
-    "services/engine-rs/target/*",
     "tests/*",
     "tests/**/*",
     "**/*.pyc",
