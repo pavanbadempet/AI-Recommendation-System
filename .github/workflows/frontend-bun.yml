@@ -4,9 +4,12 @@ on:
   push:
     paths:
       - 'frontend/**'
+      - '.github/workflows/frontend-bun.yml'
   pull_request:
     paths:
       - 'frontend/**'
+      - '.github/workflows/frontend-bun.yml'
+  workflow_dispatch:
 
 jobs:
   build:
