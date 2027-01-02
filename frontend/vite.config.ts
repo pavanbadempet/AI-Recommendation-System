@@ -90,6 +90,7 @@ export default defineConfig({
       exclude: [
         "src/main.tsx",
         "src/types.ts",
+        "src/generated/**",
         "src/vite-env.d.ts",
         "src/jest-axe.d.ts",
         "src/pages/KnowledgeGraph.tsx",

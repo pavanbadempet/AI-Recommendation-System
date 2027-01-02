@@ -128,6 +128,6 @@ export default [
     },
   },
   {
-    ignores: ["dist/**", "node_modules/**", "coverage/**", "eslint.config.js", "src/jest-axe.d.ts", "src/vite-env.d.ts"],
+    ignores: ["dist/**", "node_modules/**", "coverage/**", "eslint.config.js", "src/generated/**", "src/jest-axe.d.ts", "src/vite-env.d.ts"],
   },
 ];

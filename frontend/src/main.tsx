@@ -1,5 +1,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
+import { initWebVitals } from "./lib/webVitals";
 import {
   Activity,
   BarChart3,
@@ -1921,10 +1924,13 @@ function App() {
 
 const rootElement = document.getElementById("root");
 if (rootElement) {
+  initWebVitals();
   createRoot(rootElement).render(
     <React.StrictMode>
       <ErrorBoundary>
-        <App />
+        <QueryClientProvider client={queryClient}>
+          <App />
+        </QueryClientProvider>
       </ErrorBoundary>
     </React.StrictMode>,
   );

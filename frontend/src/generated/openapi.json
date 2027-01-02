@@ -1,0 +1,1810 @@
+{
+    "components":  {
+                       "schemas":  {
+                                       "ArtifactHealthResponse":  {
+                                                                      "properties":  {
+                                                                                         "checks":  {
+                                                                                                        "type":  "object"
+                                                                                                    },
+                                                                                         "errors":  {
+                                                                                                        "items":  {
+                                                                                                                      "type":  "string"
+                                                                                                                  },
+                                                                                                        "type":  "array"
+                                                                                                    },
+                                                                                         "generated_at":  {
+                                                                                                              "type":  "string"
+                                                                                                          },
+                                                                                         "model_name":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                         "recommendations":  {
+                                                                                                                 "items":  {
+                                                                                                                               "type":  "string"
+                                                                                                                           },
+                                                                                                                 "type":  "array"
+                                                                                                             },
+                                                                                         "row_counts":  {
+                                                                                                            "type":  "object"
+                                                                                                        },
+                                                                                         "run_date":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                         "run_id":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                         "semantic_summary":  {
+                                                                                                                  "type":  "object"
+                                                                                                              },
+                                                                                         "status":  {
+                                                                                                        "type":  "string"
+                                                                                                    }
+                                                                                     },
+                                                                      "required":  [
+                                                                                       "generated_at",
+                                                                                       "status",
+                                                                                       "run_id",
+                                                                                       "run_date",
+                                                                                       "model_name",
+                                                                                       "row_counts",
+                                                                                       "checks",
+                                                                                       "semantic_summary",
+                                                                                       "recommendations",
+                                                                                       "errors"
+                                                                                   ],
+                                                                      "type":  "object"
+                                                                  },
+                                       "AuthRequest":  {
+                                                           "properties":  {
+                                                                              "password":  {
+                                                                                               "type":  [
+                                                                                                            "string",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           },
+                                                                              "username":  {
+                                                                                               "type":  [
+                                                                                                            "string",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           }
+                                                                          },
+                                                           "type":  "object"
+                                                       },
+                                       "AuthResponse":  {
+                                                            "properties":  {
+                                                                               "access_token":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                               "status":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                               "token":  {
+                                                                                             "type":  "string"
+                                                                                         },
+                                                                               "token_type":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                               "user":  {
+                                                                                            "type":  "string"
+                                                                                        },
+                                                                               "username":  {
+                                                                                                "type":  "string"
+                                                                                            }
+                                                                           },
+                                                            "required":  [
+                                                                             "status",
+                                                                             "token",
+                                                                             "access_token",
+                                                                             "token_type",
+                                                                             "user",
+                                                                             "username"
+                                                                         ],
+                                                            "type":  "object"
+                                                        },
+                                       "BehaviorFeaturesResponse":  {
+                                                                        "properties":  {
+                                                                                           "avg_rating":  {
+                                                                                                              "format":  "double",
+                                                                                                              "type":  "number"
+                                                                                                          },
+                                                                                           "click_count":  {
+                                                                                                               "minimum":  0,
+                                                                                                               "type":  "integer"
+                                                                                                           },
+                                                                                           "favorite_genre":  {
+                                                                                                                  "type":  "string"
+                                                                                                              },
+                                                                                           "status":  {
+                                                                                                          "type":  "string"
+                                                                                                      },
+                                                                                           "total_ratings":  {
+                                                                                                                 "minimum":  0,
+                                                                                                                 "type":  "integer"
+                                                                                                             },
+                                                                                           "user_id":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                           "view_count":  {
+                                                                                                              "minimum":  0,
+                                                                                                              "type":  "integer"
+                                                                                                          }
+                                                                                       },
+                                                                        "required":  [
+                                                                                         "total_ratings",
+                                                                                         "avg_rating",
+                                                                                         "click_count",
+                                                                                         "view_count",
+                                                                                         "favorite_genre",
+                                                                                         "user_id",
+                                                                                         "status"
+                                                                                     ],
+                                                                        "type":  "object"
+                                                                    },
+                                       "CandidateMovie":  {
+                                                              "properties":  {
+                                                                                 "genres":  {
+                                                                                                "items":  {
+                                                                                                              "type":  "string"
+                                                                                                          },
+                                                                                                "type":  "array"
+                                                                                            },
+                                                                                 "id":  {
+                                                                                            "format":  "int64",
+                                                                                            "type":  "integer"
+                                                                                        },
+                                                                                 "overview":  {
+                                                                                                  "type":  [
+                                                                                                               "string",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                                 "poster_path":  {
+                                                                                                     "type":  [
+                                                                                                                  "string",
+                                                                                                                  "null"
+                                                                                                              ]
+                                                                                                 },
+                                                                                 "retrieval_stage":  {
+                                                                                                         "type":  [
+                                                                                                                      "string",
+                                                                                                                      "null"
+                                                                                                                  ]
+                                                                                                     },
+                                                                                 "score":  {
+                                                                                               "format":  "float",
+                                                                                               "type":  "number"
+                                                                                           },
+                                                                                 "similarity_score":  {
+                                                                                                          "format":  "float",
+                                                                                                          "type":  "number"
+                                                                                                      },
+                                                                                 "title":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                                 "trailer_key":  {
+                                                                                                     "type":  [
+                                                                                                                  "string",
+                                                                                                                  "null"
+                                                                                                              ]
+                                                                                                 },
+                                                                                 "vote_average":  {
+                                                                                                      "format":  "double",
+                                                                                                      "type":  "number"
+                                                                                                  }
+                                                                             },
+                                                              "required":  [
+                                                                               "id",
+                                                                               "title",
+                                                                               "score",
+                                                                               "similarity_score",
+                                                                               "genres",
+                                                                               "vote_average"
+                                                                           ],
+                                                              "type":  "object"
+                                                          },
+                                       "CatalogQueryParams":  {
+                                                                  "properties":  {
+                                                                                     "limit":  {
+                                                                                                   "minimum":  0,
+                                                                                                   "type":  [
+                                                                                                                "integer",
+                                                                                                                "null"
+                                                                                                            ]
+                                                                                               },
+                                                                                     "n":  {
+                                                                                               "minimum":  0,
+                                                                                               "type":  [
+                                                                                                            "integer",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           },
+                                                                                     "offset":  {
+                                                                                                    "minimum":  0,
+                                                                                                    "type":  [
+                                                                                                                 "integer",
+                                                                                                                 "null"
+                                                                                                             ]
+                                                                                                },
+                                                                                     "top_k":  {
+                                                                                                   "minimum":  0,
+                                                                                                   "type":  [
+                                                                                                                "integer",
+                                                                                                                "null"
+                                                                                                            ]
+                                                                                               }
+                                                                                 },
+                                                                  "type":  "object"
+                                                              },
+                                       "CatalogResponse":  {
+                                                               "properties":  {
+                                                                                  "limit":  {
+                                                                                                "minimum":  0,
+                                                                                                "type":  "integer"
+                                                                                            },
+                                                                                  "movies":  {
+                                                                                                 "items":  {
+                                                                                                               "$ref":  "#/components/schemas/MovieMetadata"
+                                                                                                           },
+                                                                                                 "type":  "array"
+                                                                                             },
+                                                                                  "offset":  {
+                                                                                                 "minimum":  0,
+                                                                                                 "type":  "integer"
+                                                                                             },
+                                                                                  "query":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                  "results":  {
+                                                                                                  "items":  {
+                                                                                                                "$ref":  "#/components/schemas/MovieMetadata"
+                                                                                                            },
+                                                                                                  "type":  "array"
+                                                                                              },
+                                                                                  "total":  {
+                                                                                                "minimum":  0,
+                                                                                                "type":  "integer"
+                                                                                            }
+                                                                              },
+                                                               "required":  [
+                                                                                "movies",
+                                                                                "results",
+                                                                                "total",
+                                                                                "offset",
+                                                                                "limit",
+                                                                                "query"
+                                                                            ],
+                                                               "type":  "object"
+                                                           },
+                                       "ErrorResponse":  {
+                                                             "properties":  {
+                                                                                "detail":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                                "error":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                "status":  {
+                                                                                               "type":  "string"
+                                                                                           }
+                                                                            },
+                                                             "required":  [
+                                                                              "error",
+                                                                              "status",
+                                                                              "detail"
+                                                                          ],
+                                                             "type":  "object"
+                                                         },
+                                       "EventPayload":  {
+                                                            "properties":  {
+                                                                               "event_type":  {
+                                                                                                  "type":  [
+                                                                                                               "string",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                               "movie_id":  {
+                                                                                                "type":  [
+                                                                                                             "object",
+                                                                                                             "null"
+                                                                                                         ]
+                                                                                            },
+                                                                               "rating":  {
+                                                                                              "format":  "double",
+                                                                                              "type":  [
+                                                                                                           "number",
+                                                                                                           "null"
+                                                                                                       ]
+                                                                                          },
+                                                                               "timestamp":  {
+                                                                                                 "type":  [
+                                                                                                              "object",
+                                                                                                              "null"
+                                                                                                          ]
+                                                                                             },
+                                                                               "user_id":  {
+                                                                                               "type":  [
+                                                                                                            "object",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           }
+                                                                           },
+                                                            "type":  "object"
+                                                        },
+                                       "EventResponse":  {
+                                                             "properties":  {
+                                                                                "durable":  {
+                                                                                                "type":  "boolean"
+                                                                                            },
+                                                                                "event_id":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                "event_path":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                "event_store":  {
+                                                                                                    "type":  "string"
+                                                                                                },
+                                                                                "message":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                "status":  {
+                                                                                               "type":  "string"
+                                                                                           }
+                                                                            },
+                                                             "required":  [
+                                                                              "status",
+                                                                              "message",
+                                                                              "event_id",
+                                                                              "event_path",
+                                                                              "event_store",
+                                                                              "durable"
+                                                                          ],
+                                                             "type":  "object"
+                                                         },
+                                       "GenericStatusResponse":  {
+                                                                     "properties":  {
+                                                                                        "message":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                        "movie_count":  {
+                                                                                                            "minimum":  0,
+                                                                                                            "type":  [
+                                                                                                                         "integer",
+                                                                                                                         "null"
+                                                                                                                     ]
+                                                                                                        },
+                                                                                        "status":  {
+                                                                                                       "type":  "string"
+                                                                                                   }
+                                                                                    },
+                                                                     "required":  [
+                                                                                      "status",
+                                                                                      "message"
+                                                                                  ],
+                                                                     "type":  "object"
+                                                                 },
+                                       "HealthResponse":  {
+                                                              "properties":  {
+                                                                                 "app_version":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                 "mode":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                 "movie_count":  {
+                                                                                                     "minimum":  0,
+                                                                                                     "type":  "integer"
+                                                                                                 },
+                                                                                 "serving_tier":  {
+                                                                                                      "type":  "string"
+                                                                                                  },
+                                                                                 "status":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                 "tier_selection_reason":  {
+                                                                                                               "type":  "string"
+                                                                                                           },
+                                                                                 "timestamp":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                 "uptime_seconds":  {
+                                                                                                        "format":  "int64",
+                                                                                                        "minimum":  0,
+                                                                                                        "type":  "integer"
+                                                                                                    },
+                                                                                 "version":  {
+                                                                                                 "type":  "string"
+                                                                                             }
+                                                                             },
+                                                              "required":  [
+                                                                               "status",
+                                                                               "movie_count",
+                                                                               "version",
+                                                                               "app_version",
+                                                                               "mode",
+                                                                               "timestamp",
+                                                                               "serving_tier",
+                                                                               "tier_selection_reason",
+                                                                               "uptime_seconds"
+                                                                           ],
+                                                              "type":  "object"
+                                                          },
+                                       "MetadataResponse":  {
+                                                                "properties":  {
+                                                                                   "engine":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                   "message":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                   "movie_count":  {
+                                                                                                       "minimum":  0,
+                                                                                                       "type":  "integer"
+                                                                                                   },
+                                                                                   "status":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                   "version":  {
+                                                                                                   "type":  "string"
+                                                                                               }
+                                                                               },
+                                                                "required":  [
+                                                                                 "status",
+                                                                                 "message",
+                                                                                 "version",
+                                                                                 "engine",
+                                                                                 "movie_count"
+                                                                             ],
+                                                                "type":  "object"
+                                                            },
+                                       "MovieMetadata":  {
+                                                             "description":  "Full metadata representation for a movie item.",
+                                                             "properties":  {
+                                                                                "genres":  {
+                                                                                               "items":  {
+                                                                                                             "type":  "string"
+                                                                                                         },
+                                                                                               "type":  "array"
+                                                                                           },
+                                                                                "id":  {
+                                                                                           "format":  "int64",
+                                                                                           "type":  "integer"
+                                                                                       },
+                                                                                "overview":  {
+                                                                                                 "type":  [
+                                                                                                              "string",
+                                                                                                              "null"
+                                                                                                          ]
+                                                                                             },
+                                                                                "popularity":  {
+                                                                                                   "format":  "double",
+                                                                                                   "type":  "number"
+                                                                                               },
+                                                                                "poster_path":  {
+                                                                                                    "type":  [
+                                                                                                                 "string",
+                                                                                                                 "null"
+                                                                                                             ]
+                                                                                                },
+                                                                                "release_date":  {
+                                                                                                     "type":  [
+                                                                                                                  "string",
+                                                                                                                  "null"
+                                                                                                              ]
+                                                                                                 },
+                                                                                "title":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                "trailer_key":  {
+                                                                                                    "type":  [
+                                                                                                                 "string",
+                                                                                                                 "null"
+                                                                                                             ]
+                                                                                                },
+                                                                                "vote_average":  {
+                                                                                                     "format":  "double",
+                                                                                                     "type":  "number"
+                                                                                                 },
+                                                                                "vote_count":  {
+                                                                                                   "format":  "double",
+                                                                                                   "type":  "number"
+                                                                                               }
+                                                                            },
+                                                             "required":  [
+                                                                              "id",
+                                                                              "title"
+                                                                          ],
+                                                             "type":  "object"
+                                                         },
+                                       "MovieSearchResult":  {
+                                                                 "description":  "Search match candidate item.",
+                                                                 "properties":  {
+                                                                                    "genres":  {
+                                                                                                   "items":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                                   "type":  "array"
+                                                                                               },
+                                                                                    "id":  {
+                                                                                               "format":  "int64",
+                                                                                               "type":  "integer"
+                                                                                           },
+                                                                                    "overview":  {
+                                                                                                     "type":  [
+                                                                                                                  "string",
+                                                                                                                  "null"
+                                                                                                              ]
+                                                                                                 },
+                                                                                    "poster_path":  {
+                                                                                                        "type":  [
+                                                                                                                     "string",
+                                                                                                                     "null"
+                                                                                                                 ]
+                                                                                                    },
+                                                                                    "score":  {
+                                                                                                  "format":  "double",
+                                                                                                  "type":  "number"
+                                                                                              },
+                                                                                    "similarity_score":  {
+                                                                                                             "format":  "double",
+                                                                                                             "type":  "number"
+                                                                                                         },
+                                                                                    "title":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                    "trailer_key":  {
+                                                                                                        "type":  [
+                                                                                                                     "string",
+                                                                                                                     "null"
+                                                                                                                 ]
+                                                                                                    },
+                                                                                    "vote_average":  {
+                                                                                                         "format":  "double",
+                                                                                                         "type":  "number"
+                                                                                                     }
+                                                                                },
+                                                                 "required":  [
+                                                                                  "id",
+                                                                                  "title",
+                                                                                  "score",
+                                                                                  "similarity_score"
+                                                                              ],
+                                                                 "type":  "object"
+                                                             },
+                                       "MovieTitleEntry":  {
+                                                               "description":  "Simplified title entry for autocomplete endpoints.",
+                                                               "properties":  {
+                                                                                  "id":  {
+                                                                                             "format":  "int64",
+                                                                                             "type":  "integer"
+                                                                                         },
+                                                                                  "title":  {
+                                                                                                "type":  "string"
+                                                                                            }
+                                                                              },
+                                                               "required":  [
+                                                                                "id",
+                                                                                "title"
+                                                                            ],
+                                                               "type":  "object"
+                                                           },
+                                       "PlatformReadinessResponse":  {
+                                                                         "properties":  {
+                                                                                            "app":  {
+                                                                                                        "type":  "object"
+                                                                                                    },
+                                                                                            "catalog_id":  {
+                                                                                                               "type":  "string"
+                                                                                                           },
+                                                                                            "components":  {
+                                                                                                               "items":  {
+                                                                                                                             "type":  "object"
+                                                                                                                         },
+                                                                                                               "type":  "array"
+                                                                                                           },
+                                                                                            "generated_at":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                            "k":  {
+                                                                                                      "minimum":  0,
+                                                                                                      "type":  "integer"
+                                                                                                  },
+                                                                                            "status":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                            "strict":  {
+                                                                                                           "type":  "boolean"
+                                                                                                       },
+                                                                                            "summary":  {
+                                                                                                            "type":  "object"
+                                                                                                        },
+                                                                                            "tenant_id":  {
+                                                                                                              "type":  "string"
+                                                                                                          }
+                                                                                        },
+                                                                         "required":  [
+                                                                                          "status",
+                                                                                          "strict",
+                                                                                          "tenant_id",
+                                                                                          "catalog_id",
+                                                                                          "generated_at",
+                                                                                          "k",
+                                                                                          "app",
+                                                                                          "summary",
+                                                                                          "components"
+                                                                                      ],
+                                                                         "type":  "object"
+                                                                     },
+                                       "PlatformStatusResponse":  {
+                                                                      "properties":  {
+                                                                                         "capabilities":  {
+                                                                                                              "items":  {
+                                                                                                                            "type":  "string"
+                                                                                                                        },
+                                                                                                              "type":  "array"
+                                                                                                          },
+                                                                                         "catalog_id":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                         "event_store":  {
+                                                                                                             "type":  "object"
+                                                                                                         },
+                                                                                         "movie_count":  {
+                                                                                                             "minimum":  0,
+                                                                                                             "type":  "integer"
+                                                                                                         },
+                                                                                         "ranker":  {
+                                                                                                        "type":  "object"
+                                                                                                    },
+                                                                                         "status":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                         "tenant_id":  {
+                                                                                                           "type":  "string"
+                                                                                                       }
+                                                                                     },
+                                                                      "required":  [
+                                                                                       "status",
+                                                                                       "tenant_id",
+                                                                                       "catalog_id",
+                                                                                       "movie_count",
+                                                                                       "event_store",
+                                                                                       "ranker",
+                                                                                       "capabilities"
+                                                                                   ],
+                                                                      "type":  "object"
+                                                                  },
+                                       "PostRecRequest":  {
+                                                              "properties":  {
+                                                                                 "id":  {
+                                                                                            "format":  "int64",
+                                                                                            "type":  [
+                                                                                                         "integer",
+                                                                                                         "null"
+                                                                                                     ]
+                                                                                        },
+                                                                                 "limit":  {
+                                                                                               "minimum":  0,
+                                                                                               "type":  [
+                                                                                                            "integer",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           },
+                                                                                 "movie_id":  {
+                                                                                                  "format":  "int64",
+                                                                                                  "type":  [
+                                                                                                               "integer",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                                 "n":  {
+                                                                                           "minimum":  0,
+                                                                                           "type":  [
+                                                                                                        "integer",
+                                                                                                        "null"
+                                                                                                    ]
+                                                                                       },
+                                                                                 "pretty":  {
+                                                                                                "type":  [
+                                                                                                             "boolean",
+                                                                                                             "null"
+                                                                                                         ]
+                                                                                            },
+                                                                                 "top_k":  {
+                                                                                               "minimum":  0,
+                                                                                               "type":  [
+                                                                                                            "integer",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           },
+                                                                                 "user_id":  {
+                                                                                                 "format":  "int64",
+                                                                                                 "type":  [
+                                                                                                              "integer",
+                                                                                                              "null"
+                                                                                                          ]
+                                                                                             },
+                                                                                 "vector":  {
+                                                                                                "items":  {
+                                                                                                              "format":  "float",
+                                                                                                              "type":  "number"
+                                                                                                          },
+                                                                                                "type":  [
+                                                                                                             "array",
+                                                                                                             "null"
+                                                                                                         ]
+                                                                                            }
+                                                                             },
+                                                              "type":  "object"
+                                                          },
+                                       "PostSearchRequest":  {
+                                                                 "properties":  {
+                                                                                    "limit":  {
+                                                                                                  "minimum":  0,
+                                                                                                  "type":  [
+                                                                                                               "integer",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                                    "n":  {
+                                                                                              "minimum":  0,
+                                                                                              "type":  [
+                                                                                                           "integer",
+                                                                                                           "null"
+                                                                                                       ]
+                                                                                          },
+                                                                                    "q":  {
+                                                                                              "type":  [
+                                                                                                           "string",
+                                                                                                           "null"
+                                                                                                       ]
+                                                                                          },
+                                                                                    "query":  {
+                                                                                                  "type":  [
+                                                                                                               "string",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                                    "top_k":  {
+                                                                                                  "minimum":  0,
+                                                                                                  "type":  [
+                                                                                                               "integer",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              }
+                                                                                },
+                                                                 "type":  "object"
+                                                             },
+                                       "RecQueryParams":  {
+                                                              "properties":  {
+                                                                                 "explain":  {
+                                                                                                 "type":  [
+                                                                                                              "string",
+                                                                                                              "null"
+                                                                                                          ]
+                                                                                             },
+                                                                                 "k":  {
+                                                                                           "minimum":  0,
+                                                                                           "type":  [
+                                                                                                        "integer",
+                                                                                                        "null"
+                                                                                                    ]
+                                                                                       },
+                                                                                 "limit":  {
+                                                                                               "minimum":  0,
+                                                                                               "type":  [
+                                                                                                            "integer",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           },
+                                                                                 "n":  {
+                                                                                           "minimum":  0,
+                                                                                           "type":  [
+                                                                                                        "integer",
+                                                                                                        "null"
+                                                                                                    ]
+                                                                                       },
+                                                                                 "pretty":  {
+                                                                                                "type":  [
+                                                                                                             "string",
+                                                                                                             "null"
+                                                                                                         ]
+                                                                                            },
+                                                                                 "top_k":  {
+                                                                                               "minimum":  0,
+                                                                                               "type":  [
+                                                                                                            "integer",
+                                                                                                            "null"
+                                                                                                        ]
+                                                                                           }
+                                                                             },
+                                                              "type":  "object"
+                                                          },
+                                       "RecommendationResponse":  {
+                                                                      "properties":  {
+                                                                                         "latency_ms":  {
+                                                                                                            "format":  "double",
+                                                                                                            "type":  "number"
+                                                                                                        },
+                                                                                         "query_id":  {
+                                                                                                          "format":  "int64",
+                                                                                                          "type":  "integer"
+                                                                                                      },
+                                                                                         "query_movie":  {
+                                                                                                             "oneOf":  [
+                                                                                                                           {
+                                                                                                                               "$ref":  "#/components/schemas/MovieMetadata"
+                                                                                                                           },
+                                                                                                                           {
+                                                                                                                               "type":  "null"
+                                                                                                                           }
+                                                                                                                       ]
+                                                                                                         },
+                                                                                         "recommendations":  {
+                                                                                                                 "items":  {
+                                                                                                                               "$ref":  "#/components/schemas/CandidateMovie"
+                                                                                                                           },
+                                                                                                                 "type":  "array"
+                                                                                                             },
+                                                                                         "request_id":  {
+                                                                                                            "type":  "string"
+                                                                                                        },
+                                                                                         "results":  {
+                                                                                                         "items":  {
+                                                                                                                       "$ref":  "#/components/schemas/CandidateMovie"
+                                                                                                                   },
+                                                                                                         "type":  "array"
+                                                                                                     },
+                                                                                         "status":  {
+                                                                                                        "type":  "string"
+                                                                                                    }
+                                                                                     },
+                                                                      "required":  [
+                                                                                       "status",
+                                                                                       "request_id",
+                                                                                       "query_id",
+                                                                                       "recommendations",
+                                                                                       "results",
+                                                                                       "latency_ms"
+                                                                                   ],
+                                                                      "type":  "object"
+                                                                  },
+                                       "SearchEnvelopeResponse":  {
+                                                                      "properties":  {
+                                                                                         "query":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
+                                                                                         "results":  {
+                                                                                                         "items":  {
+                                                                                                                       "$ref":  "#/components/schemas/MovieSearchResult"
+                                                                                                                   },
+                                                                                                         "type":  "array"
+                                                                                                     },
+                                                                                         "total":  {
+                                                                                                       "minimum":  0,
+                                                                                                       "type":  "integer"
+                                                                                                   }
+                                                                                     },
+                                                                      "required":  [
+                                                                                       "query",
+                                                                                       "results",
+                                                                                       "total"
+                                                                                   ],
+                                                                      "type":  "object"
+                                                                  },
+                                       "SearchQueryParams":  {
+                                                                 "properties":  {
+                                                                                    "limit":  {
+                                                                                                  "minimum":  0,
+                                                                                                  "type":  [
+                                                                                                               "integer",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                                    "n":  {
+                                                                                              "minimum":  0,
+                                                                                              "type":  [
+                                                                                                           "integer",
+                                                                                                           "null"
+                                                                                                       ]
+                                                                                          },
+                                                                                    "q":  {
+                                                                                              "type":  [
+                                                                                                           "string",
+                                                                                                           "null"
+                                                                                                       ]
+                                                                                          },
+                                                                                    "query":  {
+                                                                                                  "type":  [
+                                                                                                               "string",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              },
+                                                                                    "top_k":  {
+                                                                                                  "minimum":  0,
+                                                                                                  "type":  [
+                                                                                                               "integer",
+                                                                                                               "null"
+                                                                                                           ]
+                                                                                              }
+                                                                                },
+                                                                 "type":  "object"
+                                                             },
+                                       "SemanticBenchmarkResponse":  {
+                                                                         "properties":  {
+                                                                                            "case_count":  {
+                                                                                                               "minimum":  0,
+                                                                                                               "type":  "integer"
+                                                                                                           },
+                                                                                            "evaluated_case_count":  {
+                                                                                                                         "minimum":  0,
+                                                                                                                         "type":  "integer"
+                                                                                                                     },
+                                                                                            "generated_at":  {
+                                                                                                                 "type":  "string"
+                                                                                                             },
+                                                                                            "k":  {
+                                                                                                      "minimum":  0,
+                                                                                                      "type":  "integer"
+                                                                                                  },
+                                                                                            "metrics":  {
+                                                                                                            "type":  "object"
+                                                                                                        },
+                                                                                            "reason":  {
+                                                                                                           "type":  "string"
+                                                                                                       },
+                                                                                            "status":  {
+                                                                                                           "type":  "string"
+                                                                                                       }
+                                                                                        },
+                                                                         "required":  [
+                                                                                          "generated_at",
+                                                                                          "status",
+                                                                                          "case_count",
+                                                                                          "evaluated_case_count",
+                                                                                          "k",
+                                                                                          "reason",
+                                                                                          "metrics"
+                                                                                      ],
+                                                                         "type":  "object"
+                                                                     },
+                                       "SloResponse":  {
+                                                           "properties":  {
+                                                                              "error_rate":  {
+                                                                                                 "format":  "double",
+                                                                                                 "type":  "number"
+                                                                                             },
+                                                                              "generated_at":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                              "p95_latency_ms":  {
+                                                                                                     "format":  "double",
+                                                                                                     "type":  "number"
+                                                                                                 },
+                                                                              "p99_latency_ms":  {
+                                                                                                     "format":  "double",
+                                                                                                     "type":  "number"
+                                                                                                 },
+                                                                              "routes":  {
+                                                                                             "type":  "object"
+                                                                                         },
+                                                                              "status":  {
+                                                                                             "type":  "string"
+                                                                                         },
+                                                                              "total_requests":  {
+                                                                                                     "minimum":  0,
+                                                                                                     "type":  "integer"
+                                                                                                 },
+                                                                              "uptime_seconds":  {
+                                                                                                     "format":  "int64",
+                                                                                                     "minimum":  0,
+                                                                                                     "type":  "integer"
+                                                                                                 },
+                                                                              "window_seconds":  {
+                                                                                                     "minimum":  0,
+                                                                                                     "type":  "integer"
+                                                                                                 }
+                                                                          },
+                                                           "required":  [
+                                                                            "generated_at",
+                                                                            "window_seconds",
+                                                                            "total_requests",
+                                                                            "error_rate",
+                                                                            "p95_latency_ms",
+                                                                            "p99_latency_ms",
+                                                                            "uptime_seconds",
+                                                                            "status",
+                                                                            "routes"
+                                                                        ],
+                                                           "type":  "object"
+                                                       },
+                                       "TrailerResponse":  {
+                                                               "properties":  {
+                                                                                  "trailer_key":  {
+                                                                                                      "type":  [
+                                                                                                                   "string",
+                                                                                                                   "null"
+                                                                                                               ]
+                                                                                                  }
+                                                                              },
+                                                               "type":  "object"
+                                                           },
+                                       "VideoCacheStatusResponse":  {
+                                                                        "properties":  {
+                                                                                           "cached":  {
+                                                                                                          "type":  "boolean"
+                                                                                                      },
+                                                                                           "youtube_id":  {
+                                                                                                              "type":  "string"
+                                                                                                          }
+                                                                                       },
+                                                                        "required":  [
+                                                                                         "youtube_id",
+                                                                                         "cached"
+                                                                                     ],
+                                                                        "type":  "object"
+                                                                    }
+                                   }
+                   },
+    "info":  {
+                 "description":  "OpenAPI 3.1 specification derived directly from apex_server Rust DTOs.",
+                 "license":  {
+                                 "identifier":  "AGPL-3.0-only",
+                                 "name":  "AGPL-3.0-only"
+                             },
+                 "title":  "APEX Pure-Rust Recommendation API",
+                 "version":  "0.1.0"
+             },
+    "openapi":  "3.1.0",
+    "paths":  {
+                  "/":  {
+                            "get":  {
+                                        "responses":  {
+                                                          "200":  {
+                                                                      "content":  {
+                                                                                      "application/json":  {
+                                                                                                               "schema":  {
+                                                                                                                              "$ref":  "#/components/schemas/MetadataResponse"
+                                                                                                                          }
+                                                                                                           }
+                                                                                  },
+                                                                      "description":  "Success"
+                                                                  }
+                                                      },
+                                        "summary":  "Root server metadata",
+                                        "tags":  [
+                                                     "Health"
+                                                 ]
+                                    }
+                        },
+                  "/health":  {
+                                  "get":  {
+                                              "responses":  {
+                                                                "200":  {
+                                                                            "content":  {
+                                                                                            "application/json":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "$ref":  "#/components/schemas/HealthResponse"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                        },
+                                                                            "description":  "Success"
+                                                                        }
+                                                            },
+                                              "summary":  "Liveness and serving tier probe",
+                                              "tags":  [
+                                                           "Health"
+                                                       ]
+                                          }
+                              },
+                  "/movie/{id}":  {
+                                      "get":  {
+                                                  "responses":  {
+                                                                    "200":  {
+                                                                                "content":  {
+                                                                                                "application/json":  {
+                                                                                                                         "schema":  {
+                                                                                                                                        "$ref":  "#/components/schemas/MovieMetadata"
+                                                                                                                                    }
+                                                                                                                     }
+                                                                                            },
+                                                                                "description":  "Success"
+                                                                            }
+                                                                },
+                                                  "summary":  "Movie metadata by ID",
+                                                  "tags":  [
+                                                               "Catalog"
+                                                           ]
+                                              }
+                                  },
+                  "/movie/{id}/enriched":  {
+                                               "get":  {
+                                                           "responses":  {
+                                                                             "200":  {
+                                                                                         "content":  {
+                                                                                                         "application/json":  {
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "$ref":  "#/components/schemas/MovieMetadata"
+                                                                                                                                             }
+                                                                                                                              }
+                                                                                                     },
+                                                                                         "description":  "Success"
+                                                                                     }
+                                                                         },
+                                                           "summary":  "Enriched movie metadata and trailer",
+                                                           "tags":  [
+                                                                        "Catalog"
+                                                                    ]
+                                                       }
+                                           },
+                  "/movie/{id}/trailer":  {
+                                              "get":  {
+                                                          "responses":  {
+                                                                            "200":  {
+                                                                                        "content":  {
+                                                                                                        "application/json":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/TrailerResponse"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                    },
+                                                                                        "description":  "Success"
+                                                                                    }
+                                                                        },
+                                                          "summary":  "Resolve YouTube trailer key for a movie",
+                                                          "tags":  [
+                                                                       "Catalog"
+                                                                   ]
+                                                      }
+                                          },
+                  "/movies/showcase":  {
+                                           "get":  {
+                                                       "responses":  {
+                                                                         "200":  {
+                                                                                     "content":  {
+                                                                                                     "application/json":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/MovieMetadata"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                 },
+                                                                                     "description":  "Success"
+                                                                                 }
+                                                                     },
+                                                       "summary":  "Featured showcase movies",
+                                                       "tags":  [
+                                                                    "Catalog"
+                                                                ]
+                                                   }
+                                       },
+                  "/movies/titles":  {
+                                         "get":  {
+                                                     "responses":  {
+                                                                       "200":  {
+                                                                                   "content":  {
+                                                                                                   "application/json":  {
+                                                                                                                            "schema":  {
+                                                                                                                                           "$ref":  "#/components/schemas/MovieTitleEntry"
+                                                                                                                                       }
+                                                                                                                        }
+                                                                                               },
+                                                                                   "description":  "Success"
+                                                                               }
+                                                                   },
+                                                     "summary":  "Autocomplete movie titles",
+                                                     "tags":  [
+                                                                  "Catalog"
+                                                              ]
+                                                 }
+                                     },
+                  "/recommend/id/{id}":  {
+                                             "get":  {
+                                                         "responses":  {
+                                                                           "200":  {
+                                                                                       "content":  {
+                                                                                                       "application/json":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/RecommendationResponse"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                   },
+                                                                                       "description":  "Success"
+                                                                                   }
+                                                                       },
+                                                         "summary":  "Legacy alias for movie ID recommendations",
+                                                         "tags":  [
+                                                                      "Recommendations"
+                                                                  ]
+                                                     }
+                                         },
+                  "/v1/admin/status":  {
+                                           "get":  {
+                                                       "responses":  {
+                                                                         "200":  {
+                                                                                     "content":  {
+                                                                                                     "application/json":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/GenericStatusResponse"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                 },
+                                                                                     "description":  "Success"
+                                                                                 }
+                                                                     },
+                                                       "summary":  "Admin cluster status",
+                                                       "tags":  [
+                                                                    "Platform"
+                                                                ]
+                                                   }
+                                       },
+                  "/v1/artifacts/health":  {
+                                               "get":  {
+                                                           "responses":  {
+                                                                             "200":  {
+                                                                                         "content":  {
+                                                                                                         "application/json":  {
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "$ref":  "#/components/schemas/ArtifactHealthResponse"
+                                                                                                                                             }
+                                                                                                                              }
+                                                                                                     },
+                                                                                         "description":  "Success"
+                                                                                     }
+                                                                         },
+                                                           "summary":  "Model artifact health report",
+                                                           "tags":  [
+                                                                        "Platform"
+                                                                    ]
+                                                       }
+                                           },
+                  "/v1/auth/login":  {
+                                         "post":  {
+                                                      "requestBody":  {
+                                                                          "content":  {
+                                                                                          "application/json":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/AuthRequest"
+                                                                                                                              }
+                                                                                                               }
+                                                                                      },
+                                                                          "required":  true
+                                                                      },
+                                                      "responses":  {
+                                                                        "200":  {
+                                                                                    "content":  {
+                                                                                                    "application/json":  {
+                                                                                                                             "schema":  {
+                                                                                                                                            "$ref":  "#/components/schemas/AuthResponse"
+                                                                                                                                        }
+                                                                                                                         }
+                                                                                                },
+                                                                                    "description":  "Success"
+                                                                                }
+                                                                    },
+                                                      "summary":  "Authenticate user session",
+                                                      "tags":  [
+                                                                   "Auth"
+                                                               ]
+                                                  }
+                                     },
+                  "/v1/auth/register":  {
+                                            "post":  {
+                                                         "requestBody":  {
+                                                                             "content":  {
+                                                                                             "application/json":  {
+                                                                                                                      "schema":  {
+                                                                                                                                     "$ref":  "#/components/schemas/AuthRequest"
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                         },
+                                                                             "required":  true
+                                                                         },
+                                                         "responses":  {
+                                                                           "200":  {
+                                                                                       "content":  {
+                                                                                                       "application/json":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/AuthResponse"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                   },
+                                                                                       "description":  "Success"
+                                                                                   }
+                                                                       },
+                                                         "summary":  "Register user account",
+                                                         "tags":  [
+                                                                      "Auth"
+                                                                  ]
+                                                     }
+                                        },
+                  "/v1/auth/token":  {
+                                         "post":  {
+                                                      "requestBody":  {
+                                                                          "content":  {
+                                                                                          "application/json":  {
+                                                                                                                   "schema":  {
+                                                                                                                                  "$ref":  "#/components/schemas/AuthRequest"
+                                                                                                                              }
+                                                                                                               }
+                                                                                      },
+                                                                          "required":  true
+                                                                      },
+                                                      "responses":  {
+                                                                        "200":  {
+                                                                                    "content":  {
+                                                                                                    "application/json":  {
+                                                                                                                             "schema":  {
+                                                                                                                                            "$ref":  "#/components/schemas/AuthResponse"
+                                                                                                                                        }
+                                                                                                                         }
+                                                                                                },
+                                                                                    "description":  "Success"
+                                                                                }
+                                                                    },
+                                                      "summary":  "Issue session access token",
+                                                      "tags":  [
+                                                                   "Auth"
+                                                               ]
+                                                  }
+                                     },
+                  "/v1/billing/usage":  {
+                                            "get":  {
+                                                        "responses":  {
+                                                                          "200":  {
+                                                                                      "content":  {
+                                                                                                      "application/json":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/GenericStatusResponse"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                  },
+                                                                                      "description":  "Success"
+                                                                                  }
+                                                                      },
+                                                        "summary":  "API usage summary",
+                                                        "tags":  [
+                                                                     "Platform"
+                                                                 ]
+                                                    }
+                                        },
+                  "/v1/catalog":  {
+                                      "get":  {
+                                                  "responses":  {
+                                                                    "200":  {
+                                                                                "content":  {
+                                                                                                "application/json":  {
+                                                                                                                         "schema":  {
+                                                                                                                                        "$ref":  "#/components/schemas/CatalogResponse"
+                                                                                                                                    }
+                                                                                                                     }
+                                                                                            },
+                                                                                "description":  "Success"
+                                                                            }
+                                                                },
+                                                  "summary":  "Paginated movie catalog",
+                                                  "tags":  [
+                                                               "Catalog"
+                                                           ]
+                                              }
+                                  },
+                  "/v1/catalog/browse":  {
+                                             "get":  {
+                                                         "responses":  {
+                                                                           "200":  {
+                                                                                       "content":  {
+                                                                                                       "application/json":  {
+                                                                                                                                "schema":  {
+                                                                                                                                               "$ref":  "#/components/schemas/CatalogResponse"
+                                                                                                                                           }
+                                                                                                                            }
+                                                                                                   },
+                                                                                       "description":  "Success"
+                                                                                   }
+                                                                       },
+                                                         "summary":  "Browse paginated movie catalog",
+                                                         "tags":  [
+                                                                      "Catalog"
+                                                                  ]
+                                                     }
+                                         },
+                  "/v1/evaluation/benchmark":  {
+                                                   "get":  {
+                                                               "responses":  {
+                                                                                 "200":  {
+                                                                                             "content":  {
+                                                                                                             "application/json":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/GenericStatusResponse"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                         },
+                                                                                             "description":  "Success"
+                                                                                         }
+                                                                             },
+                                                               "summary":  "Offline evaluation benchmark status",
+                                                               "tags":  [
+                                                                            "Evaluation"
+                                                                        ]
+                                                           }
+                                               },
+                  "/v1/evaluation/semantic-benchmark":  {
+                                                            "get":  {
+                                                                        "responses":  {
+                                                                                          "200":  {
+                                                                                                      "content":  {
+                                                                                                                      "application/json":  {
+                                                                                                                                               "schema":  {
+                                                                                                                                                              "$ref":  "#/components/schemas/SemanticBenchmarkResponse"
+                                                                                                                                                          }
+                                                                                                                                           }
+                                                                                                                  },
+                                                                                                      "description":  "Success"
+                                                                                                  }
+                                                                                      },
+                                                                        "summary":  "Semantic twin benchmark report",
+                                                                        "tags":  [
+                                                                                     "Evaluation"
+                                                                                 ]
+                                                                    }
+                                                        },
+                  "/v1/events":  {
+                                     "post":  {
+                                                  "requestBody":  {
+                                                                      "content":  {
+                                                                                      "application/json":  {
+                                                                                                               "schema":  {
+                                                                                                                              "$ref":  "#/components/schemas/EventPayload"
+                                                                                                                          }
+                                                                                                           }
+                                                                                  },
+                                                                      "required":  true
+                                                                  },
+                                                  "responses":  {
+                                                                    "200":  {
+                                                                                "content":  {
+                                                                                                "application/json":  {
+                                                                                                                         "schema":  {
+                                                                                                                                        "$ref":  "#/components/schemas/EventResponse"
+                                                                                                                                    }
+                                                                                                                     }
+                                                                                            },
+                                                                                "description":  "Success"
+                                                                            }
+                                                                },
+                                                  "summary":  "Ingest behavioral telemetry event",
+                                                  "tags":  [
+                                                               "Events"
+                                                           ]
+                                              }
+                                 },
+                  "/v1/events/features":  {
+                                              "get":  {
+                                                          "responses":  {
+                                                                            "200":  {
+                                                                                        "content":  {
+                                                                                                        "application/json":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/BehaviorFeaturesResponse"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                    },
+                                                                                        "description":  "Success"
+                                                                                    }
+                                                                        },
+                                                          "summary":  "Aggregated live behavioral features",
+                                                          "tags":  [
+                                                                       "Events"
+                                                                   ]
+                                                      }
+                                          },
+                  "/v1/events/features/{user_id}":  {
+                                                        "get":  {
+                                                                    "responses":  {
+                                                                                      "200":  {
+                                                                                                  "content":  {
+                                                                                                                  "application/json":  {
+                                                                                                                                           "schema":  {
+                                                                                                                                                          "$ref":  "#/components/schemas/BehaviorFeaturesResponse"
+                                                                                                                                                      }
+                                                                                                                                       }
+                                                                                                              },
+                                                                                                  "description":  "Success"
+                                                                                              }
+                                                                                  },
+                                                                    "summary":  "User-scoped live behavioral features",
+                                                                    "tags":  [
+                                                                                 "Events"
+                                                                             ]
+                                                                }
+                                                    },
+                  "/v1/pipeline/run":  {
+                                           "post":  {
+                                                        "requestBody":  {
+                                                                            "content":  {
+                                                                                            "application/json":  {
+                                                                                                                     "schema":  {
+                                                                                                                                    "$ref":  "#/components/schemas/GenericStatusResponse"
+                                                                                                                                }
+                                                                                                                 }
+                                                                                        },
+                                                                            "required":  true
+                                                                        },
+                                                        "responses":  {
+                                                                          "200":  {
+                                                                                      "content":  {
+                                                                                                      "application/json":  {
+                                                                                                                               "schema":  {
+                                                                                                                                              "$ref":  "#/components/schemas/GenericStatusResponse"
+                                                                                                                                          }
+                                                                                                                           }
+                                                                                                  },
+                                                                                      "description":  "Success"
+                                                                                  }
+                                                                      },
+                                                        "summary":  "Trigger inference pipeline",
+                                                        "tags":  [
+                                                                     "Platform"
+                                                                 ]
+                                                    }
+                                       },
+                  "/v1/platform/readiness":  {
+                                                 "get":  {
+                                                             "responses":  {
+                                                                               "200":  {
+                                                                                           "content":  {
+                                                                                                           "application/json":  {
+                                                                                                                                    "schema":  {
+                                                                                                                                                   "$ref":  "#/components/schemas/PlatformReadinessResponse"
+                                                                                                                                               }
+                                                                                                                                }
+                                                                                                       },
+                                                                                           "description":  "Success"
+                                                                                       }
+                                                                           },
+                                                             "summary":  "Strict readiness report",
+                                                             "tags":  [
+                                                                          "Platform"
+                                                                      ]
+                                                         }
+                                             },
+                  "/v1/platform/slo":  {
+                                           "get":  {
+                                                       "responses":  {
+                                                                         "200":  {
+                                                                                     "content":  {
+                                                                                                     "application/json":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/SloResponse"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                 },
+                                                                                     "description":  "Success"
+                                                                                 }
+                                                                     },
+                                                       "summary":  "Live latency and error SLO telemetry",
+                                                       "tags":  [
+                                                                    "Platform"
+                                                                ]
+                                                   }
+                                       },
+                  "/v1/platform/status":  {
+                                              "get":  {
+                                                          "responses":  {
+                                                                            "200":  {
+                                                                                        "content":  {
+                                                                                                        "application/json":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/PlatformStatusResponse"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                    },
+                                                                                        "description":  "Success"
+                                                                                    }
+                                                                        },
+                                                          "summary":  "Platform status summary",
+                                                          "tags":  [
+                                                                       "Platform"
+                                                                   ]
+                                                      }
+                                          },
+                  "/v1/recommendations":  {
+                                              "post":  {
+                                                           "requestBody":  {
+                                                                               "content":  {
+                                                                                               "application/json":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/PostRecRequest"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                           },
+                                                                               "required":  true
+                                                                           },
+                                                           "responses":  {
+                                                                             "200":  {
+                                                                                         "content":  {
+                                                                                                         "application/json":  {
+                                                                                                                                  "schema":  {
+                                                                                                                                                 "$ref":  "#/components/schemas/RecommendationResponse"
+                                                                                                                                             }
+                                                                                                                              }
+                                                                                                     },
+                                                                                         "description":  "Success"
+                                                                                     }
+                                                                         },
+                                                           "summary":  "Hybrid recommendations from ID or vector",
+                                                           "tags":  [
+                                                                        "Recommendations"
+                                                                    ]
+                                                       }
+                                          },
+                  "/v1/recommendations/id/{id}":  {
+                                                      "get":  {
+                                                                  "responses":  {
+                                                                                    "200":  {
+                                                                                                "content":  {
+                                                                                                                "application/json":  {
+                                                                                                                                         "schema":  {
+                                                                                                                                                        "$ref":  "#/components/schemas/RecommendationResponse"
+                                                                                                                                                    }
+                                                                                                                                     }
+                                                                                                            },
+                                                                                                "description":  "Success"
+                                                                                            }
+                                                                                },
+                                                                  "summary":  "Hybrid reranked recommendations by movie ID",
+                                                                  "tags":  [
+                                                                               "Recommendations"
+                                                                           ]
+                                                              }
+                                                  },
+                  "/v1/recommendations/knowledge-graph/{id}":  {
+                                                                   "get":  {
+                                                                               "responses":  {
+                                                                                                 "200":  {
+                                                                                                             "content":  {
+                                                                                                                             "application/json":  {
+                                                                                                                                                      "schema":  {
+                                                                                                                                                                     "$ref":  "#/components/schemas/RecommendationResponse"
+                                                                                                                                                                 }
+                                                                                                                                                  }
+                                                                                                                         },
+                                                                                                             "description":  "Success"
+                                                                                                         }
+                                                                                             },
+                                                                               "summary":  "Knowledge-graph neighborhood recommendations",
+                                                                               "tags":  [
+                                                                                            "Recommendations"
+                                                                                        ]
+                                                                           }
+                                                               },
+                  "/v1/recommendations/user/{user_id}":  {
+                                                             "get":  {
+                                                                         "responses":  {
+                                                                                           "200":  {
+                                                                                                       "content":  {
+                                                                                                                       "application/json":  {
+                                                                                                                                                "schema":  {
+                                                                                                                                                               "$ref":  "#/components/schemas/CandidateMovie"
+                                                                                                                                                           }
+                                                                                                                                            }
+                                                                                                                   },
+                                                                                                       "description":  "Success"
+                                                                                                   }
+                                                                                       },
+                                                                         "summary":  "Personalized recommendations for a user",
+                                                                         "tags":  [
+                                                                                      "Recommendations"
+                                                                                  ]
+                                                                     }
+                                                         },
+                  "/v1/recommendations/visually-similar/{id}":  {
+                                                                    "get":  {
+                                                                                "responses":  {
+                                                                                                  "200":  {
+                                                                                                              "content":  {
+                                                                                                                              "application/json":  {
+                                                                                                                                                       "schema":  {
+                                                                                                                                                                      "$ref":  "#/components/schemas/RecommendationResponse"
+                                                                                                                                                                  }
+                                                                                                                                                   }
+                                                                                                                          },
+                                                                                                              "description":  "Success"
+                                                                                                          }
+                                                                                              },
+                                                                                "summary":  "Visually similar recommendations",
+                                                                                "tags":  [
+                                                                                             "Recommendations"
+                                                                                         ]
+                                                                            }
+                                                                },
+                  "/v1/search":  {
+                                     "get":  {
+                                                 "responses":  {
+                                                                   "200":  {
+                                                                               "content":  {
+                                                                                               "application/json":  {
+                                                                                                                        "schema":  {
+                                                                                                                                       "$ref":  "#/components/schemas/SearchEnvelopeResponse"
+                                                                                                                                   }
+                                                                                                                    }
+                                                                                           },
+                                                                               "description":  "Success"
+                                                                           }
+                                                               },
+                                                 "summary":  "Lexical movie catalog search",
+                                                 "tags":  [
+                                                              "Search"
+                                                          ]
+                                             },
+                                     "post":  {
+                                                  "requestBody":  {
+                                                                      "content":  {
+                                                                                      "application/json":  {
+                                                                                                               "schema":  {
+                                                                                                                              "$ref":  "#/components/schemas/PostSearchRequest"
+                                                                                                                          }
+                                                                                                           }
+                                                                                  },
+                                                                      "required":  true
+                                                                  },
+                                                  "responses":  {
+                                                                    "200":  {
+                                                                                "content":  {
+                                                                                                "application/json":  {
+                                                                                                                         "schema":  {
+                                                                                                                                        "$ref":  "#/components/schemas/SearchEnvelopeResponse"
+                                                                                                                                    }
+                                                                                                                     }
+                                                                                            },
+                                                                                "description":  "Success"
+                                                                            }
+                                                                },
+                                                  "summary":  "Lexical movie catalog search (POST)",
+                                                  "tags":  [
+                                                               "Search"
+                                                           ]
+                                              }
+                                 },
+                  "/v1/search/ai":  {
+                                        "get":  {
+                                                    "responses":  {
+                                                                      "200":  {
+                                                                                  "content":  {
+                                                                                                  "application/json":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/SearchEnvelopeResponse"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                              },
+                                                                                  "description":  "Success"
+                                                                              }
+                                                                  },
+                                                    "summary":  "Semantic vector search",
+                                                    "tags":  [
+                                                                 "Search"
+                                                             ]
+                                                }
+                                    },
+                  "/v1/videos/cache-status/{youtube_id}":  {
+                                                               "get":  {
+                                                                           "responses":  {
+                                                                                             "200":  {
+                                                                                                         "content":  {
+                                                                                                                         "application/json":  {
+                                                                                                                                                  "schema":  {
+                                                                                                                                                                 "$ref":  "#/components/schemas/VideoCacheStatusResponse"
+                                                                                                                                                             }
+                                                                                                                                              }
+                                                                                                                     },
+                                                                                                         "description":  "Success"
+                                                                                                     }
+                                                                                         },
+                                                                           "summary":  "Cached trailer status",
+                                                                           "tags":  [
+                                                                                        "Videos"
+                                                                                    ]
+                                                                       }
+                                                           }
+              }
+}
