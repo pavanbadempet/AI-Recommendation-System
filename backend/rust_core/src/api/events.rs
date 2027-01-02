@@ -99,8 +99,8 @@ pub async fn post_events_handler(
                 tracing::warn!("Failed to persist event to Neon PostgreSQL: {}", e);
             }
 
-            if db_event_type == "rating" {
-                if let (Some(mid), Some(rating_val)) = (db_movie_id, db_rating) {
+            if db_event_type == "rating"
+                && let (Some(mid), Some(rating_val)) = (db_movie_id, db_rating) {
                     let res_rating = sqlx::query(
                         "INSERT INTO ratings (user_id, movie_id, rating, created_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (user_id, movie_id) DO UPDATE SET rating = EXCLUDED.rating, created_at = EXCLUDED.created_at"
                     )
@@ -114,7 +114,6 @@ pub async fn post_events_handler(
                         tracing::warn!("Failed to upsert rating to Neon PostgreSQL: {}", e);
                     }
                 }
-            }
         });
     }
 
@@ -161,13 +160,12 @@ pub async fn get_events_features_handler(
     // Calculate real favorite genre from interacted movies
     let mut genre_counts: HashMap<String, usize> = HashMap::new();
     for e in events.iter() {
-        if let Some(m_id) = e.movie_id {
-            if let Some(m) = state.catalog.get_by_id(m_id) {
+        if let Some(m_id) = e.movie_id
+            && let Some(m) = state.catalog.get_by_id(m_id) {
                 for g in &m.genres {
                     *genre_counts.entry(g.clone()).or_insert(0) += 1;
                 }
             }
-        }
     }
 
     let favorite_genre: &'static str = match genre_counts.into_iter().max_by_key(|&(_, c)| c) {

@@ -161,9 +161,9 @@ async fn spa_or_404_handler(
         let rel = path.trim_start_matches('/');
         if is_safe_relative_path(rel) {
             let file_path = dist_dir.join(rel);
-            if let Ok(meta) = tokio::fs::metadata(&file_path).await {
-                if meta.is_file() {
-                    if let Ok(bytes) = tokio::fs::read(&file_path).await {
+            if let Ok(meta) = tokio::fs::metadata(&file_path).await
+                && meta.is_file()
+                    && let Ok(bytes) = tokio::fs::read(&file_path).await {
                         let content_type = mime_for_path(&file_path);
                         let cache_control = if rel.starts_with("assets/") {
                             "public, max-age=31536000, immutable"
@@ -180,8 +180,6 @@ async fn spa_or_404_handler(
                         )
                             .into_response();
                     }
-                }
-            }
         }
 
         // If browser requests an HTML page (SPA client-side routing), serve index.html

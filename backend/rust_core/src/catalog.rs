@@ -175,11 +175,10 @@ impl MovieCatalog {
     /// Build catalog from in-memory movie metadata vector.
     pub fn from_movies(mut movies: Vec<MovieMetadata>) -> Arc<Self> {
         for m in &mut movies {
-            if m.trailer_key.is_none() {
-                if let Some(known) = get_known_trailer(m.id) {
+            if m.trailer_key.is_none()
+                && let Some(known) = get_known_trailer(m.id) {
                     m.trailer_key = Some(known.to_string());
                 }
-            }
         }
 
         let mut id_to_index = HashMap::with_capacity(movies.len());

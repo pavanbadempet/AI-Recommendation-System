@@ -41,8 +41,8 @@ pub async fn root_handler(
         for candidate in &static_candidates {
             if !candidate.is_empty() {
                 let p = std::path::PathBuf::from(candidate).join("index.html");
-                if p.is_file() {
-                    if let Ok(content) = std::fs::read_to_string(&p) {
+                if p.is_file()
+                    && let Ok(content) = std::fs::read_to_string(&p) {
                         return (
                             StatusCode::OK,
                             [
@@ -53,7 +53,6 @@ pub async fn root_handler(
                         )
                             .into_response();
                     }
-                }
             }
         }
     }

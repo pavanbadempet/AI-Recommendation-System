@@ -329,8 +329,8 @@ pub async fn get_user_recommendations_handler(
 
     let mut personalized_candidates = Vec::new();
 
-    if let Some(ref profile) = user_profile_opt {
-        if profile.total_interactions() > 0 {
+    if let Some(ref profile) = user_profile_opt
+        && profile.total_interactions() > 0 {
             let dim = state.vector_store.embedding_dim;
             let mut centroid = vec![0.0f32; dim];
             let mut total_weight = 0.0f32;
@@ -415,7 +415,6 @@ pub async fn get_user_recommendations_handler(
                 }
             }
         }
-    }
 
     // 2. Cold-start fallback for users with no history: graceful top showcase movies with quality confidence scores (0.85 - 0.95)
     let recs = if !personalized_candidates.is_empty() {
@@ -550,13 +549,11 @@ pub async fn get_knowledge_graph_recommendations_handler(
                 query_genres.push(g_clean);
             }
         }
-        if let Some(ref rd) = m.release_date {
-            if rd.len() >= 4 {
-                if let Ok(yr) = rd[..4].parse::<i32>() {
+        if let Some(ref rd) = m.release_date
+            && rd.len() >= 4
+                && let Ok(yr) = rd[..4].parse::<i32>() {
                     query_decade = Some(format!("{}s", (yr / 10) * 10));
                 }
-            }
-        }
         if let Some(ref overview) = m.overview {
             query_themes = crate::catalog::extract_theme_keywords(overview);
         }
@@ -579,8 +576,8 @@ pub async fn get_knowledge_graph_recommendations_handler(
     }
 
     // 2b. Decade neighbors
-    if let Some(ref dec) = query_decade {
-        if let Some(rows) = state.catalog.decade_to_rows.get(dec) {
+    if let Some(ref dec) = query_decade
+        && let Some(rows) = state.catalog.decade_to_rows.get(dec) {
             let deg = rows.len() as f32;
             let ief = ((n_total + 1.0) / (deg + 1.0)).ln();
             for &row in rows {
@@ -589,7 +586,6 @@ pub async fn get_knowledge_graph_recommendations_handler(
                 }
             }
         }
-    }
 
     // 2c. Theme keyword neighbors
     for t in &query_themes {

@@ -71,19 +71,17 @@ impl NpyHeader {
 
         // Parse shape: e.g. (75253, 768) or (75253,)
         let mut shape = Vec::new();
-        if let Some(start_paren) = header_str.find('(') {
-            if let Some(end_paren) = header_str[start_paren..].find(')') {
+        if let Some(start_paren) = header_str.find('(')
+            && let Some(end_paren) = header_str[start_paren..].find(')') {
                 let inside = &header_str[start_paren + 1..start_paren + end_paren];
                 for part in inside.split(',') {
                     let trimmed = part.trim();
-                    if !trimmed.is_empty() {
-                        if let Ok(dim) = trimmed.parse::<usize>() {
+                    if !trimmed.is_empty()
+                        && let Ok(dim) = trimmed.parse::<usize>() {
                             shape.push(dim);
                         }
-                    }
                 }
             }
-        }
 
         Ok(NpyHeader {
             descr,
@@ -176,11 +174,10 @@ fn push_bounded_f32(
 ) {
     if heap.len() < capacity {
         heap.push(ScoredCandidateF32 { row, score });
-    } else if let Some(mut min_elem) = heap.peek_mut() {
-        if score > min_elem.score {
+    } else if let Some(mut min_elem) = heap.peek_mut()
+        && score > min_elem.score {
             *min_elem = ScoredCandidateF32 { row, score };
         }
-    }
 }
 
 #[inline(always)]
@@ -192,11 +189,10 @@ fn push_bounded_i32(
 ) {
     if heap.len() < capacity {
         heap.push(ScoredCandidateI32 { row, score });
-    } else if let Some(mut min_elem) = heap.peek_mut() {
-        if score > min_elem.score {
+    } else if let Some(mut min_elem) = heap.peek_mut()
+        && score > min_elem.score {
             *min_elem = ScoredCandidateI32 { row, score };
         }
-    }
 }
 
 impl VectorStore {

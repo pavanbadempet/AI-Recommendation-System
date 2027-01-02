@@ -162,13 +162,11 @@ pub async fn resolve_movie_trailer(
     movie_id: i64,
 ) -> Option<String> {
     // 1. Check in-memory catalog
-    if let Some(m) = state.catalog.get_by_id(movie_id) {
-        if let Some(ref k) = m.trailer_key {
-            if !k.trim().is_empty() {
+    if let Some(m) = state.catalog.get_by_id(movie_id)
+        && let Some(ref k) = m.trailer_key
+            && !k.trim().is_empty() {
                 return Some(k.clone());
             }
-        }
-    }
 
     // 2. Check known static dictionary
     if let Some(known) = crate::catalog::get_known_trailer(movie_id) {
@@ -215,26 +213,22 @@ pub async fn resolve_movie_trailer(
                     if let Some(results) = data.results {
                         // Priority 1: YouTube Trailer
                         for v in &results {
-                            if v.site.as_deref() == Some("YouTube") && v.vtype.as_deref() == Some("Trailer") {
-                                if let Some(ref k) = v.key {
-                                    if !k.trim().is_empty() {
+                            if v.site.as_deref() == Some("YouTube") && v.vtype.as_deref() == Some("Trailer")
+                                && let Some(ref k) = v.key
+                                    && !k.trim().is_empty() {
                                         found = Some(k.trim().to_string());
                                         break;
                                     }
-                                }
-                            }
                         }
                         // Priority 2: Any YouTube video
                         if found.is_none() {
                             for v in &results {
-                                if v.site.as_deref() == Some("YouTube") {
-                                    if let Some(ref k) = v.key {
-                                        if !k.trim().is_empty() {
+                                if v.site.as_deref() == Some("YouTube")
+                                    && let Some(ref k) = v.key
+                                        && !k.trim().is_empty() {
                                             found = Some(k.trim().to_string());
                                             break;
                                         }
-                                    }
-                                }
                             }
                         }
                     }
