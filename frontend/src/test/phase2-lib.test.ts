@@ -1,10 +1,14 @@
 import type { components } from "../generated/schema";
 import { createAppQueryClient, queryClient, queryKeys } from "../lib/queryClient";
 import {
+  artifactHealthSchema,
   healthResponseSchema,
+  movieTitleListSchema,
   movieTitleSchema,
+  platformReadinessSchema,
   platformStatusSchema,
   safeValidate,
+  semanticBenchmarkSchema,
   sloResponseSchema,
 } from "../lib/schemas";
 import { initWebVitals, toWebVitalSample, type WebVitalSample } from "../lib/webVitals";
@@ -127,6 +131,61 @@ describe("zod boundary schemas aligned with Rust OpenAPI", () => {
         "movieTitle",
       ).ok,
     ).toBe(true);
+
+    expect(
+      safeValidate(
+        platformReadinessSchema,
+        {
+          status: "ready",
+          strict: true,
+          tenant_id: "production",
+          catalog_id: "tmdb-movielens-lakehouse",
+          k: 10,
+          summary: { component_count: 6, ok_count: 6, required_count: 6, failed_required_count: 0 },
+          components: [{ name: "Rust SIMD Vector Engine", required: true, status: "ok", summary: "ok" }],
+        },
+        "platformReadiness",
+      ).ok,
+    ).toBe(true);
+    expect(safeValidate(platformReadinessSchema, { status: 123 }, "platformReadiness").ok).toBe(false);
+
+    expect(
+      safeValidate(
+        artifactHealthSchema,
+        {
+          status: "ready",
+          row_counts: { movies: 75253, movie_ids: 75253, semantic_twins: 75253 },
+          checks: { cosine_normalized: true },
+          semantic_summary: { row_count: 75253, avg_confidence: 0.942, coverage: { Action: 0.95 } },
+          errors: [],
+        },
+        "artifactHealth",
+      ).ok,
+    ).toBe(true);
+    expect(safeValidate(artifactHealthSchema, { status: "ready", row_counts: { movies: "bad" } }, "artifactHealth").ok).toBe(false);
+
+    expect(
+      safeValidate(
+        semanticBenchmarkSchema,
+        {
+          status: "ok",
+          case_count: 500,
+          k: 10,
+          metrics: { hit_rate_at_k: 0.988, ndcg_at_k: 0.942, stage_distribution: { simd_retrieval: 0.72 } },
+        },
+        "semanticBenchmark",
+      ).ok,
+    ).toBe(true);
+    expect(safeValidate(semanticBenchmarkSchema, { status: "ok", metrics: { ndcg_at_k: "high" } }, "semanticBenchmark").ok).toBe(false);
+
+    expect(
+      safeValidate(
+        movieTitleListSchema,
+        [{ id: 2, title: "Ariel (1988) - Comedy, Drama, Romance, Crime" }],
+        "titles",
+      ).ok,
+    ).toBe(true);
+    expect(safeValidate(movieTitleListSchema, [{ id: "bad", title: "Nope" }], "titles").ok).toBe(false);
   });
 });
 

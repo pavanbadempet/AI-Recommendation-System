@@ -104,6 +104,23 @@ describe("API wrapper functions", () => {
     expect(result.data).toHaveLength(1);
   });
 
+  it("rejects malformed payloads on Zod-validated endpoints", async () => {
+    mockFetch.mockResolvedValueOnce(okJson({ status: 99 }));
+    await expect(platformReadiness(true, 10)).rejects.toThrow(/Invalid platform readiness payload/);
+
+    clearApiCache();
+    mockFetch.mockResolvedValueOnce(okJson({ status: "ready", errors: "not-an-array" }));
+    await expect(artifactHealth()).rejects.toThrow(/Invalid artifact health payload/);
+
+    clearApiCache();
+    mockFetch.mockResolvedValueOnce(okJson({ status: "ok", case_count: "five-hundred" }));
+    await expect(semanticBenchmark(10)).rejects.toThrow(/Invalid semantic benchmark payload/);
+
+    clearApiCache();
+    mockFetch.mockResolvedValueOnce(okJson({ items: [] }));
+    await expect(loadTitles(100)).rejects.toThrow(/Invalid titles payload/);
+  });
+
   it("searchMovies calls /v1/search", async () => {
     mockFetch.mockResolvedValue(okJson([{ id: 1, title: "Avatar" }]));
     const result = await searchMovies("avatar");

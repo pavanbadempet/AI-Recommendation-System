@@ -13,7 +13,14 @@ import type {
 } from "./types";
 import { safeGetLocalStorage } from "./storage";
 import { KNOWN_TRAILERS } from "./trailers";
-import { platformStatusSchema, safeValidate } from "./lib/schemas";
+import {
+  artifactHealthSchema,
+  assertValid,
+  movieTitleListSchema,
+  platformReadinessSchema,
+  platformStatusSchema,
+  semanticBenchmarkSchema,
+} from "./lib/schemas";
 
 function normalizeBackend(url: string | undefined): string | undefined {
   const value = url?.trim().replace(/\/+$/, "");
@@ -324,27 +331,32 @@ export async function pingApi(): Promise<BackendResult<ApiRoot>> {
 
 export async function platformStatus(): Promise<BackendResult<PlatformStatus>> {
   const result = await apiGet<PlatformStatus>("/v1/platform/status", {}, 15000);
-  const check = safeValidate(platformStatusSchema, result.data, "platformStatus");
-  if (!check.ok) {
-    throw new Error(`Invalid platform status payload: ${check.issues.join("; ")}`);
-  }
+  assertValid(platformStatusSchema, result.data, "platformStatus", "Invalid platform status payload");
   return result;
 }
 
 export async function platformReadiness(strict = true, k = 10): Promise<BackendResult<PlatformReadiness>> {
-  return apiGet<PlatformReadiness>("/v1/platform/readiness", { strict, k }, 90000);
+  const result = await apiGet<PlatformReadiness>("/v1/platform/readiness", { strict, k }, 90000);
+  assertValid(platformReadinessSchema, result.data, "platformReadiness", "Invalid platform readiness payload");
+  return result;
 }
 
 export async function artifactHealth(): Promise<BackendResult<ArtifactHealth>> {
-  return apiGet<ArtifactHealth>("/v1/artifacts/health", {}, 15000);
+  const result = await apiGet<ArtifactHealth>("/v1/artifacts/health", {}, 15000);
+  assertValid(artifactHealthSchema, result.data, "artifactHealth", "Invalid artifact health payload");
+  return result;
 }
 
 export async function semanticBenchmark(k = 10): Promise<BackendResult<SemanticBenchmark>> {
-  return apiGet<SemanticBenchmark>("/v1/evaluation/semantic-benchmark", { k }, 45000);
+  const result = await apiGet<SemanticBenchmark>("/v1/evaluation/semantic-benchmark", { k }, 45000);
+  assertValid(semanticBenchmarkSchema, result.data, "semanticBenchmark", "Invalid semantic benchmark payload");
+  return result;
 }
 
 export async function loadTitles(limit = 100000): Promise<BackendResult<MovieTitle[]>> {
-  return apiGetFirstSuccess<MovieTitle[]>("/movies/titles", { limit }, 30000);
+  const result = await apiGetFirstSuccess<MovieTitle[]>("/movies/titles", { limit }, 30000);
+  assertValid(movieTitleListSchema, result.data, "titles", "Invalid titles payload");
+  return result;
 }
 
 export async function searchMovies(query: string): Promise<BackendResult<Movie[]>> {
