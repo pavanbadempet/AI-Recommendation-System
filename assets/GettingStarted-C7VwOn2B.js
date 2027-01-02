@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-BHe-jwch.js";import{A as t,B as n,l as r,lt as i,ot as a,pt as o,yt as s}from"./lucide-D92qD6r_.js";import{t as c}from"./react-Bmgr9UeO.js";import{c as l,l as u,v as d}from"./index-CVThFw80.js";var f=e(s(),1),p=c(),m=l[0]??`https://your-apex-api.onrender.com`;function h(e,t){let n=t||`YOUR_KEY`,r=n.length>12?`${n.slice(0,10)}...`:n;return e===`curl`?`curl "${m}/v1/recommendations/id/550?n=5&explain=true" \\
+import{r as e}from"./rolldown-runtime-BHe-jwch.js";import{A as t,B as n,l as r,lt as i,ot as a,pt as o,yt as s}from"./lucide-D92qD6r_.js";import{t as c}from"./react-Bmgr9UeO.js";import{c as l,l as u,v as d}from"./index--vg0rDo8.js";var f=e(s(),1),p=c(),m=l[0]??`https://your-apex-api.onrender.com`;function h(e,t){let n=t||`YOUR_KEY`,r=n.length>12?`${n.slice(0,10)}...`:n;return e===`curl`?`curl "${m}/v1/recommendations/id/550?n=5&explain=true" \\
   -H "X-Nova-API-Key: ${r}"`:e===`python`?`import httpx
 
 BASE = "${m}"
