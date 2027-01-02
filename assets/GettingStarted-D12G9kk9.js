@@ -1,4 +1,4 @@
-import{r as e}from"./rolldown-runtime-BHe-jwch.js";import{A as t,B as n,l as r,lt as i,ot as a,pt as o,yt as s}from"./lucide-D92qD6r_.js";import{t as c}from"./react-Bmgr9UeO.js";import{b as l,d as u,u as d}from"./index-B8EVtsCo.js";var f=e(s(),1),p=c(),m=d[0]??`https://your-apex-api.onrender.com`;function h(e,t){let n=t||`YOUR_KEY`,r=n.length>12?`${n.slice(0,10)}...`:n;return e===`curl`?`curl "${m}/v1/recommendations/id/550?n=5&explain=true" \\
+import{r as e}from"./rolldown-runtime-BHe-jwch.js";import{A as t,B as n,l as r,lt as i,ot as a,pt as o,yt as s}from"./lucide-D92qD6r_.js";import{t as c}from"./react-Bmgr9UeO.js";import{b as l,d as u,u as d}from"./index-BAAIOymq.js";var f=e(s(),1),p=c(),m=d[0]??`https://pavanbadempet-movie-rec-api.hf.space`;function h(e,t){let n=t||`YOUR_KEY`,r=n.length>12?`${n.slice(0,10)}...`:n;return e===`curl`?`curl "${m}/v1/recommendations/id/550?n=5&explain=true" \\
   -H "X-Nova-API-Key: ${r}"`:e===`python`?`import httpx
 
 BASE = "${m}"
