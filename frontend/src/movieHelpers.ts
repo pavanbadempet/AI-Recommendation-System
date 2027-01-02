@@ -1,5 +1,5 @@
 import type React from "react";
-import { backendLabel } from "./api";
+import { apiGet, backendLabel } from "./api";
 import { safeGetLocalStorage, safeSetLocalStorage } from "./storage";
 import type { Movie } from "./types";
 
@@ -176,4 +176,19 @@ export function saveRecentMovies(movies: Movie[]) {
   } catch {
     // Local storage is optional; the app still works without it.
   }
+}
+
+const prefetchedMovieIds = new Set<number>();
+let prefetchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function prefetchMovie(movieId: number): void {
+  if (!movieId || prefetchedMovieIds.has(movieId)) return;
+  if (prefetchDebounceTimer) {
+    clearTimeout(prefetchDebounceTimer);
+  }
+  prefetchDebounceTimer = setTimeout(() => {
+    prefetchedMovieIds.add(movieId);
+    void apiGet("/movie/" + movieId);
+    void apiGet("/v1/recommendations/id/" + movieId, { n: 5 });
+  }, 50);
 }

@@ -1,3 +1,19 @@
+export type AppPage =
+  | "home"
+  | "search"
+  | "vector-space"
+  | "data-platform"
+  | "profile"
+  | "dashboard"
+  | "knowledge-graph"
+  | "evaluation"
+  | "admin"
+  | "landing"
+  | "signup"
+  | "pricing"
+  | "getting-started"
+  | "status";
+
 export type Movie = {
   id: number;
   title: string;
