@@ -5,6 +5,7 @@ import { resolveBackdropUrl } from "../cinemaMeta";
 import { handlePosterError } from "../movieHelpers";
 import { KNOWN_TRAILERS } from "../trailers";
 import type { Movie } from "../types";
+import { cn } from "../lib/utils";
 
 export function TrailerFrame({
   movie,
@@ -219,34 +220,27 @@ export function TrailerFrame({
   const heroBackdrop = resolveBackdropUrl(movie);
 
   return (
-    <div className={`trailer-frame ${interactive ? "interactive-trailer" : ""}`} style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#050508" }}>
+    <div className={cn("trailer-frame relative h-full w-full overflow-hidden bg-[#050508]", interactive && "interactive-trailer")}>
       {!isTabVisible ? (
         <>
-          <img src={heroBackdrop} alt="" onError={handlePosterError} className={interactive ? undefined : "ken-burns-bg"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 24%", display: "block" }} />
+          <img
+            src={heroBackdrop}
+            alt=""
+            onError={handlePosterError}
+            className={cn("block h-full w-full object-cover object-[center_24%]", !interactive && "ken-burns-bg")}
+          />
           <div className="trailer-overlay" />
         </>
       ) : trailerKey ? (
         interactive ? (
           /* Interactive cinema player with instant widescreen backdrop + controls and audio toggle */
-          <div style={{ position: "relative", width: "100%", height: "100%", background: "#050508" }}>
+          <div className="relative h-full w-full bg-[#050508]">
             <img
               src={heroBackdrop}
               alt=""
               onError={handlePosterError}
               aria-hidden="true"
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: "center 24%",
-                display: "block",
-                opacity: 0.52,
-                transform: "scale(1.02)",
-                zIndex: 0,
-                pointerEvents: "none",
-              }}
+              className="pointer-events-none absolute inset-0 z-0 block h-full w-full scale-[1.02] object-cover object-[center_24%] opacity-[0.52]"
             />
             <iframe
               key={`interactive-${trailerKey}-${isMuted ? "muted" : "unmuted"}`}
@@ -255,42 +249,13 @@ export function TrailerFrame({
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                display: "block",
-                border: "none",
-                zIndex: 2,
-                pointerEvents: "auto",
-              }}
+              className="pointer-events-auto absolute top-0 left-0 z-[2] block h-full w-full border-0"
             />
             {isMuted && (
               <button
                 type="button"
-                className="unmute-trailer-pill"
+                className="unmute-trailer-pill absolute right-3.5 bottom-3.5 z-10 flex cursor-pointer items-center gap-1.5 rounded-[20px] border border-white/25 bg-[rgba(9,10,16,0.88)] px-3.5 py-1.5 text-[0.8rem] font-bold text-zinc-50 shadow-[0_4px_14px_rgba(0,0,0,0.5)] backdrop-blur-md"
                 onClick={() => setIsMuted(false)}
-                style={{
-                  position: "absolute",
-                  bottom: "14px",
-                  right: "14px",
-                  zIndex: 10,
-                  background: "rgba(9, 10, 16, 0.88)",
-                  color: "#fafafa",
-                  border: "1px solid rgba(255, 255, 255, 0.24)",
-                  borderRadius: "20px",
-                  padding: "6px 14px",
-                  fontSize: "0.8rem",
-                  fontWeight: 700,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  cursor: "pointer",
-                  backdropFilter: "blur(12px)",
-                  boxShadow: "0 4px 14px rgba(0, 0, 0, 0.5)",
-                }}
                 aria-label="Unmute trailer audio"
               >
                 <Volume2 size={15} />
@@ -300,24 +265,13 @@ export function TrailerFrame({
           </div>
         ) : isMobile ? (
           /* Mobile: instant widescreen backdrop beneath scaled YouTube iframe embed */
-          <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#050508", pointerEvents: "none" }}>
+          <div className="pointer-events-none relative h-full w-full overflow-hidden bg-[#050508]">
             <img
               src={heroBackdrop}
               alt=""
               onError={handlePosterError}
               aria-hidden="true"
-              className="ken-burns-bg"
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: "center 24%",
-                display: "block",
-                zIndex: 0,
-                pointerEvents: "none",
-              }}
+              className="ken-burns-bg pointer-events-none absolute inset-0 z-0 block h-full w-full object-cover object-[center_24%]"
             />
             <iframe
               ref={ytIframeRef}
@@ -328,43 +282,23 @@ export function TrailerFrame({
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
               onLoad={sendYtHandshake}
-              style={{
-                position: "absolute",
-                top: "-12%",
-                left: "-12%",
-                width: "124%",
-                height: "124%",
-                display: "block",
-                border: "none",
-                zIndex: 1,
-                opacity: ytReady ? 1 : 0,
-                transition: "opacity 0.65s ease",
-                pointerEvents: "none",
-              }}
+              className={cn(
+                "pointer-events-none absolute -top-[12%] -left-[12%] z-[1] block h-[124%] w-[124%] border-0 transition-opacity duration-[650ms] ease-in-out",
+                ytReady ? "opacity-100" : "opacity-0",
+              )}
             />
             <div className="trailer-overlay" />
           </div>
         ) : (
           /* Desktop: instant widescreen backdrop beneath cached video or YouTube iframe fallback */
           (!isCached || videoError) ? (
-            <div style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", background: "#050508", pointerEvents: "none" }}>
+            <div className="pointer-events-none relative h-full w-full overflow-hidden bg-[#050508]">
               <img
                 src={heroBackdrop}
                 alt=""
                 onError={handlePosterError}
                 aria-hidden="true"
-                className="ken-burns-bg"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: "center 24%",
-                  display: "block",
-                  zIndex: 0,
-                  pointerEvents: "none",
-                }}
+                className="ken-burns-bg pointer-events-none absolute inset-0 z-0 block h-full w-full object-cover object-[center_24%]"
               />
               <iframe
                 ref={ytIframeRef}
@@ -375,19 +309,10 @@ export function TrailerFrame({
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
                 onLoad={sendYtHandshake}
-                style={{
-                  position: "absolute",
-                  top: "-12%",
-                  left: "-12%",
-                  width: "124%",
-                  height: "124%",
-                  display: "block",
-                  border: "none",
-                  zIndex: 1,
-                  opacity: ytReady ? 1 : 0,
-                  transition: "opacity 0.65s ease",
-                  pointerEvents: "none",
-                }}
+                className={cn(
+                  "pointer-events-none absolute -top-[12%] -left-[12%] z-[1] block h-[124%] w-[124%] border-0 transition-opacity duration-[650ms] ease-in-out",
+                  ytReady ? "opacity-100" : "opacity-0",
+                )}
               />
               <div className="trailer-overlay" />
             </div>
@@ -403,7 +328,7 @@ export function TrailerFrame({
                 poster={heroBackdrop}
                 onPlay={() => onPlaybackChangeRef.current?.(true)}
                 onError={() => setVideoError(true)}
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }}
+                className="pointer-events-none block h-full w-full object-cover"
               >
                 <track kind="captions" label="No captions available" />
               </video>
@@ -414,7 +339,12 @@ export function TrailerFrame({
       ) : (
         /* No trailer key — static widescreen backdrop */
         <>
-          <img src={heroBackdrop} alt="" onError={handlePosterError} className={interactive ? undefined : "ken-burns-bg"} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 24%", display: "block" }} />
+          <img
+            src={heroBackdrop}
+            alt=""
+            onError={handlePosterError}
+            className={cn("block h-full w-full object-cover object-[center_24%]", !interactive && "ken-burns-bg")}
+          />
           <div className="trailer-overlay" />
         </>
       )}

@@ -4,6 +4,7 @@ import { Film, Loader2, Search, X, ZoomIn, ZoomOut, Maximize2 } from "lucide-rea
 import { useKnowledgeGraph } from "../hooks/useKnowledgeGraph";
 import type { GraphNode, GraphEdge } from "../hooks/useKnowledgeGraph";
 import type { Movie, MovieTitle } from "../types";
+import { Button } from "../components/ui";
 
 const imageBase = "https://image.tmdb.org/t/p/w185";
 
@@ -395,7 +396,7 @@ function ForceGraph({
 
   return (
     <div ref={containerRef} className="kg-graph-container" aria-label="Knowledge graph">
-      <canvas ref={canvasRef} className="kg-svg" style={{ display: "block", width: "100%", height: "100%" }} />
+      <canvas ref={canvasRef} className="kg-svg block h-full w-full" />
       {/* Zoom controls */}
       <div className="kg-zoom-controls" aria-label="Graph zoom controls">
         <button type="button" onClick={handleZoomIn} aria-label="Zoom in" title="Zoom in" className="kg-zoom-btn">
@@ -515,13 +516,13 @@ export function KnowledgeGraphPage({ titles }: { titles: MovieTitle[] }) {
       {/* Graph area */}
       <div className="kg-content">
         {!selectedId && (
-          <div className="kg-empty" role="status" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "16px", padding: "40px 20px" }}>
-            <Film size={44} aria-hidden="true" style={{ color: "var(--quiet)" }} />
-            <div style={{ textAlign: "center", maxWidth: "480px" }}>
-              <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "var(--text)", marginBottom: "6px" }}>Explore Semantic Graph Reasoning</h3>
-              <p style={{ fontSize: "0.88rem", color: "var(--muted)", lineHeight: 1.5 }}>Select a movie above or click a curated seed below to explore its multi-hop neural connections:</p>
+          <div className="kg-empty flex flex-col items-center gap-4 px-5 py-10" role="status">
+            <Film size={44} aria-hidden="true" className="text-[var(--quiet)]" />
+            <div className="max-w-[480px] text-center">
+              <h3 className="mb-1.5 text-[1.1rem] font-bold text-[var(--text)]">Explore Semantic Graph Reasoning</h3>
+              <p className="text-[0.88rem] leading-normal text-[var(--muted)]">Select a movie above or click a curated seed below to explore its multi-hop neural connections:</p>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", justifyContent: "center", maxWidth: "560px" }}>
+            <div className="flex max-w-[560px] flex-wrap justify-center gap-2">
               {[
                 { id: 27205, title: "Inception" },
                 { id: 155, title: "The Dark Knight" },
@@ -536,23 +537,9 @@ export function KnowledgeGraphPage({ titles }: { titles: MovieTitle[] }) {
                   key={seed.id}
                   type="button"
                   onClick={() => selectTitle(seed)}
-                  style={{
-                    background: "rgba(255, 255, 255, 0.04)",
-                    border: "1px solid rgba(255, 255, 255, 0.14)",
-                    borderRadius: "20px",
-                    padding: "8px 16px",
-                    color: "#e4e4e7",
-                    fontSize: "0.82rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "7px",
-                    lineHeight: 1,
-                    transition: "all 0.2s ease",
-                  }}
+                  className="inline-flex cursor-pointer items-center gap-[7px] rounded-[20px] border border-white/[0.14] bg-white/[0.04] px-4 py-2 text-[0.82rem] leading-none font-semibold text-zinc-200 transition-all duration-200 hover:border-white/30 hover:bg-white/[0.08]"
                 >
-                  <Film size={13} style={{ flexShrink: 0, color: "var(--cinema-gold)" }} />
+                  <Film size={13} className="shrink-0 text-[var(--cinema-gold)]" />
                   <span>{seed.title}</span>
                 </button>
               ))}
@@ -567,32 +554,23 @@ export function KnowledgeGraphPage({ titles }: { titles: MovieTitle[] }) {
         )}
         {selectedId && error && (
           <div className="kg-empty" role="alert">
-            <X size={40} aria-hidden="true" style={{ color: "var(--danger)" }} />
-            <p style={{ color: "var(--text)", fontWeight: 600, marginBottom: 4 }}>
+            <X size={40} aria-hidden="true" className="text-[var(--danger)]" />
+            <p className="mb-1 font-semibold text-[var(--text)]">
               Knowledge Graph Unavailable
             </p>
-            <p style={{ color: "var(--muted)", fontSize: "0.85rem", maxWidth: 420, textAlign: "center", lineHeight: 1.5 }}>
+            <p className="max-w-[420px] text-center text-[0.85rem] leading-normal text-[var(--muted)]">
               {error.includes("503") || error.includes("disabled")
                 ? "The Knowledge Graph requires precomputed graph artifacts that aren't loaded in this environment. This feature is available when running with the full data pipeline."
                 : error}
             </p>
-            <button
-              type="button"
-              style={{
-                marginTop: 12,
-                padding: "8px 20px",
-                background: "var(--panel-hover)",
-                border: "1px solid var(--line)",
-                borderRadius: 8,
-                color: "var(--text)",
-                fontSize: "0.82rem",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3 h-auto rounded-lg border-[var(--line)] bg-[var(--panel-hover)] px-5 py-2 text-[0.82rem] font-semibold text-[var(--text)]"
               onClick={() => { setSelectedId(null); setQuery(""); }}
             >
               Try another movie
-            </button>
+            </Button>
           </div>
         )}
         {selectedId && !loading && !error && graphData && graphData.nodes.length === 0 && (

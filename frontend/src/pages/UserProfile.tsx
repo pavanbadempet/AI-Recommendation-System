@@ -15,6 +15,7 @@ import {
 import { getUserRecommendations, apiGet } from "../api";
 import type { Movie } from "../types";
 import { safeGetLocalStorage, safeSetLocalStorage } from "../storage";
+import { Button } from "../components/ui";
 
 const imageBase = "https://image.tmdb.org/t/p/w500";
 
@@ -218,7 +219,7 @@ function WatchHistorySection({ onSelectMovie }: { onSelectMovie: (movie: Movie) 
   return (
     <>
       <p className="eval-meta">Stored in your browser — {recent.length} title{recent.length !== 1 ? "s" : ""} recently viewed.</p>
-      <div className="poster-grid" aria-label="Recently viewed movies" style={{ marginTop: "12px" }}>
+      <div className="poster-grid mt-3" aria-label="Recently viewed movies">
         {recent.map((movie) => (
           <MiniRecommendationCard key={movie.id} movie={movie} onSelect={onSelectMovie} />
         ))}
@@ -330,7 +331,7 @@ export function UserProfilePage({
                 <User size={22} aria-hidden="true" />
                 {username ? `Hi, ${username}` : "Your Profile"}
               </h2>
-              <span className="lakehouse-tier-badge" style={{ background: "rgba(255, 255, 255, 0.08)", borderColor: "rgba(255, 255, 255, 0.16)", color: "#f8fafc" }}>
+              <span className="lakehouse-tier-badge border-white/[0.16] bg-white/[0.08] text-slate-50">
                 <Sparkles size={14} aria-hidden="true" /> Cinema Pass Member
               </span>
             </div>
@@ -368,8 +369,8 @@ export function UserProfilePage({
       {/* Saved Watchlist Section */}
       <div id="section-watchlist" className="dashboard-card sota-watchlist-container" aria-label="My Watchlist">
         <div className="dashboard-card-header">
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <Bookmark size={18} style={{ color: "#ffffff" }} aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <Bookmark size={18} className="text-white" aria-hidden="true" />
             <div>
               <h3 className="dashboard-card-title">
                 My Watchlist
@@ -385,17 +386,17 @@ export function UserProfilePage({
         </div>
 
         {watchlist.length === 0 ? (
-          <div className="watchlist-empty-state" style={{ padding: "32px 16px", textAlign: "center", background: "rgba(255, 255, 255, 0.02)", borderRadius: "12px", border: "1px dashed rgba(255, 255, 255, 0.08)", marginTop: "12px" }}>
-            <Bookmark size={28} style={{ color: "var(--muted)", opacity: 0.5, margin: "0 auto 8px auto", display: "block" }} />
-            <strong style={{ color: "#f1f5f9", display: "block", marginBottom: "4px" }}>Your Watchlist is Empty</strong>
-            <p style={{ color: "#94a3b8", fontSize: "0.84rem", margin: 0 }}>
+          <div className="watchlist-empty-state mt-3 rounded-xl border border-dashed border-white/[0.08] bg-white/[0.02] px-4 py-8 text-center">
+            <Bookmark size={28} className="mx-auto mb-2 block text-[var(--muted)] opacity-50" />
+            <strong className="mb-1 block text-slate-100">Your Watchlist is Empty</strong>
+            <p className="m-0 text-[0.84rem] text-slate-400">
               Click the <strong>Watchlist</strong> bookmark button on any movie card or popup to save titles directly here.
             </p>
           </div>
         ) : (
-          <div className="poster-grid" aria-label="Saved watchlist movies" style={{ marginTop: "12px" }}>
+          <div className="poster-grid mt-3" aria-label="Saved watchlist movies">
             {watchlist.map((movie) => (
-              <div key={`watchlist-${movie.id}`} style={{ position: "relative" }}>
+              <div key={`watchlist-${movie.id}`} className="relative">
                 <MiniRecommendationCard
                   movie={movie}
                   onSelect={onSelectMovie}
@@ -405,22 +406,7 @@ export function UserProfilePage({
                   onClick={(e) => handleRemoveFromWatchlist(movie.id, e)}
                   title="Remove from Watchlist"
                   aria-label={`Remove ${movie.title} from watchlist`}
-                  style={{
-                    position: "absolute",
-                    top: "6px",
-                    left: "6px",
-                    background: "rgba(0, 0, 0, 0.75)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    borderRadius: "50%",
-                    width: "24px",
-                    height: "24px",
-                    color: "#ffffff",
-                    display: "grid",
-                    placeItems: "center",
-                    cursor: "pointer",
-                    zIndex: 10,
-                    fontSize: "11px",
-                  }}
+                  className="absolute top-1.5 left-1.5 z-10 grid h-6 w-6 cursor-pointer place-items-center rounded-full border border-white/20 bg-black/75 text-[11px] text-white"
                 >
                   ✕
                 </button>
@@ -493,32 +479,23 @@ export function UserProfilePage({
 
       {/* Developer and platform analytics options inside My Space */}
       {onNavigate && (
-        <div className="profile-platform-link-bar" style={{ marginTop: "24px", padding: "16px 20px", background: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.06)", borderRadius: "12px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+        <div className="profile-platform-link-bar mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-5 py-4">
           <div>
-            <span style={{ color: "#f8fafc", fontSize: "0.88rem", fontWeight: 600, display: "block" }}>
+            <span className="block text-[0.88rem] font-semibold text-slate-50">
               Platform Engineering & Consoles
             </span>
-            <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>
+            <span className="text-[0.8rem] text-[var(--muted)]">
               Explore data pipelines, neural galaxy vectors, and evaluation benchmarks
             </span>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => onNavigate("data-platform")}
-            style={{
-              background: "transparent",
-              border: "1px solid rgba(255, 255, 255, 0.16)",
-              color: "#ffffff",
-              padding: "7px 16px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontSize: "0.8rem",
-              fontWeight: 600,
-              transition: "all 0.2s ease",
-            }}
+            className="h-auto rounded-lg border-white/[0.16] bg-transparent px-4 py-[7px] text-[0.8rem] font-semibold text-white transition-all duration-200 hover:bg-white/[0.08]"
           >
             Open Data Platform →
-          </button>
+          </Button>
         </div>
       )}
     </section>

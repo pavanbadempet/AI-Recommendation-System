@@ -348,25 +348,15 @@ export function RecommendationSkeletonGrid({
         {Array.from({ length: count }).map((_, index) => (
           <div
             key={index}
-            className="recommendation-card skeleton-card"
-            style={{
-              height: "380px",
-              background: "rgba(255,255,255,0.02)",
-              border: "1px solid rgba(255,255,255,0.05)",
-              borderRadius: "16px",
-              padding: "16px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
+            className="recommendation-card skeleton-card flex h-[380px] flex-col gap-3 rounded-2xl border border-white/[0.05] bg-white/[0.02] p-4"
           >
-            <div className="skeleton" style={{ height: "180px", borderRadius: "12px" }} />
-            <div className="skeleton" style={{ height: "24px", width: "80%", borderRadius: "6px" }} />
-            <div className="skeleton" style={{ height: "16px", width: "40%", borderRadius: "4px" }} />
-            <div className="skeleton" style={{ height: "48px", width: "100%", borderRadius: "8px" }} />
-            <div style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
-              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }} />
-              <div className="skeleton" style={{ height: "28px", width: "70px", borderRadius: "20px" }} />
+            <div className="skeleton h-[180px] rounded-xl" />
+            <div className="skeleton h-6 w-4/5 rounded-[6px]" />
+            <div className="skeleton h-4 w-2/5 rounded" />
+            <div className="skeleton h-12 w-full rounded-lg" />
+            <div className="mt-auto flex gap-2">
+              <div className="skeleton h-7 w-[70px] rounded-[20px]" />
+              <div className="skeleton h-7 w-[70px] rounded-[20px]" />
             </div>
           </div>
         ))}
