@@ -29,5 +29,6 @@ export const queryKeys = {
   showcase: (limit: number) => ["movies", "showcase", limit] as const,
   movie: (movieId: number) => ["movie", movieId] as const,
   recommendations: (movieId: number, n: number) => ["recommendations", movieId, n] as const,
+  knowledgeGraph: (movieId: number | null) => ["knowledge-graph", movieId] as const,
   search: (mode: "title" | "semantic", query: string) => ["search", mode, query] as const,
 } as const;

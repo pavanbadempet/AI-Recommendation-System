@@ -1,3 +1,7 @@
+import type { components } from "./generated/schema";
+
+export type ApiSchemas = components["schemas"];
+
 export type AppPage =
   | "home"
   | "search"
@@ -42,9 +46,7 @@ export type Movie = {
   cast?: string | null;
 };
 
-export type MovieTitle = {
-  id: number;
-  title: string;
+export type MovieTitle = ApiSchemas["MovieTitleEntry"] & {
   genres?: string | string[] | null;
   release_date?: string | null;
   popularity?: number | null;
@@ -89,16 +91,10 @@ export type EventResponse = {
   durable: boolean;
 };
 
-export type BackendHealth = {
-  status: string;
-  movie_count: number;
-};
+export type BackendHealth = Pick<ApiSchemas["HealthResponse"], "status" | "movie_count">;
 
-export type ApiRoot = {
-  status: string;
-  message?: string;
-  version?: string;
-};
+export type ApiRoot = Pick<ApiSchemas["MetadataResponse"], "status"> &
+  Partial<Pick<ApiSchemas["MetadataResponse"], "message" | "version" | "engine" | "movie_count">>;
 
 export type PlatformStatus = {
   status: string;

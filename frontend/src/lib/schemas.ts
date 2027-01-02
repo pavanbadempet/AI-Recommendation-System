@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const healthResponseSchema = z.object({
   status: z.string(),
-  movie_count: z.number().int().nonnegative(),
+  movie_count: z.number().int().nonnegative().optional(),
   version: z.string().optional(),
   app_version: z.string().optional(),
   mode: z.string().optional(),
@@ -34,15 +34,17 @@ export const sloResponseSchema = z
   })
   .loose();
 
-export const platformStatusSchema = z.object({
-  status: z.string(),
-  tenant_id: z.string(),
-  catalog_id: z.string(),
-  movie_count: z.number().int().nonnegative(),
-  event_store: z.record(z.string(), z.unknown()).optional(),
-  ranker: z.record(z.string(), z.unknown()).optional(),
-  capabilities: z.array(z.string()).optional(),
-});
+export const platformStatusSchema = z
+  .object({
+    status: z.string(),
+    tenant_id: z.string().optional(),
+    catalog_id: z.string().optional(),
+    movie_count: z.number().int().nonnegative().optional(),
+    event_store: z.record(z.string(), z.unknown()).optional(),
+    ranker: z.record(z.string(), z.unknown()).optional(),
+    capabilities: z.array(z.string()).optional(),
+  })
+  .loose();
 
 export const movieTitleSchema = z.object({
   id: z.number().int(),

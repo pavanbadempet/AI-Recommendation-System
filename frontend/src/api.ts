@@ -13,6 +13,7 @@ import type {
 } from "./types";
 import { safeGetLocalStorage } from "./storage";
 import { KNOWN_TRAILERS } from "./trailers";
+import { platformStatusSchema, safeValidate } from "./lib/schemas";
 
 function normalizeBackend(url: string | undefined): string | undefined {
   const value = url?.trim().replace(/\/+$/, "");
@@ -322,7 +323,12 @@ export async function pingApi(): Promise<BackendResult<ApiRoot>> {
 }
 
 export async function platformStatus(): Promise<BackendResult<PlatformStatus>> {
-  return apiGet<PlatformStatus>("/v1/platform/status", {}, 15000);
+  const result = await apiGet<PlatformStatus>("/v1/platform/status", {}, 15000);
+  const check = safeValidate(platformStatusSchema, result.data, "platformStatus");
+  if (!check.ok) {
+    throw new Error(`Invalid platform status payload: ${check.issues.join("; ")}`);
+  }
+  return result;
 }
 
 export async function platformReadiness(strict = true, k = 10): Promise<BackendResult<PlatformReadiness>> {

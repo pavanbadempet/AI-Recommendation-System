@@ -6,8 +6,21 @@
  * cancellation on unmount.
  */
 
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
+
+function createQueryWrapper() {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: 0 },
+    },
+  });
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return React.createElement(QueryClientProvider, { client }, children);
+  };
+}
 
 // ─── Mock the API module ──────────────────────────────────────────────────────
 
@@ -28,7 +41,7 @@ describe("useHealth", () => {
 
   it("starts in loading state", () => {
     vi.mocked(apiGet).mockReturnValue(new Promise(() => {})); // never resolves
-    const { result } = renderHook(() => useHealth());
+    const { result } = renderHook(() => useHealth(), { wrapper: createQueryWrapper() });
     expect(result.current.loading).toBe(true);
     expect(result.current.data).toBeNull();
     expect(result.current.error).toBeNull();
@@ -43,7 +56,7 @@ describe("useHealth", () => {
     };
     vi.mocked(apiGet).mockResolvedValue({ data: mockData, baseUrl: "http://localhost:8000" });
 
-    const { result } = renderHook(() => useHealth());
+    const { result } = renderHook(() => useHealth(), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.data).toEqual(mockData);
@@ -53,7 +66,7 @@ describe("useHealth", () => {
   it("sets error on failure", async () => {
     vi.mocked(apiGet).mockRejectedValue(new Error("Network error"));
 
-    const { result } = renderHook(() => useHealth());
+    const { result } = renderHook(() => useHealth(), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.data).toBeNull();
@@ -63,10 +76,23 @@ describe("useHealth", () => {
   it("handles non-Error rejection gracefully", async () => {
     vi.mocked(apiGet).mockRejectedValue("string error");
 
-    const { result } = renderHook(() => useHealth());
+    const { result } = renderHook(() => useHealth(), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe("Failed to fetch health data");
+  });
+
+  it("rejects malformed health payloads via Zod", async () => {
+    vi.mocked(apiGet).mockResolvedValue({
+      data: { status: "online", movie_count: -5 },
+      baseUrl: "http://localhost:8000",
+    });
+
+    const { result } = renderHook(() => useHealth(), { wrapper: createQueryWrapper() });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toContain("Invalid health payload");
   });
 });
 
@@ -77,7 +103,7 @@ describe("useSlo", () => {
 
   it("starts in loading state with degraded=false", () => {
     vi.mocked(apiGet).mockReturnValue(new Promise(() => {}));
-    const { result } = renderHook(() => useSlo());
+    const { result } = renderHook(() => useSlo(), { wrapper: createQueryWrapper() });
     expect(result.current.loading).toBe(true);
     expect(result.current.degraded).toBe(false);
   });
@@ -86,7 +112,7 @@ describe("useSlo", () => {
     const mockSlo = { p95_latency_ms: 120, error_rate: 0.001, request_rate: 5.4 };
     vi.mocked(apiGet).mockResolvedValue({ data: mockSlo, baseUrl: "http://localhost:8000" });
 
-    const { result } = renderHook(() => useSlo());
+    const { result } = renderHook(() => useSlo(), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.data).toEqual(mockSlo);
@@ -97,7 +123,7 @@ describe("useSlo", () => {
   it("sets degraded=true on network failure without throwing", async () => {
     vi.mocked(apiGet).mockRejectedValue(new Error("SLO unavailable"));
 
-    const { result } = renderHook(() => useSlo());
+    const { result } = renderHook(() => useSlo(), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.degraded).toBe(true);
@@ -108,11 +134,25 @@ describe("useSlo", () => {
   it("sets degraded=true on non-Error rejection", async () => {
     vi.mocked(apiGet).mockRejectedValue(null);
 
-    const { result } = renderHook(() => useSlo());
+    const { result } = renderHook(() => useSlo(), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.degraded).toBe(true);
     expect(result.current.error).toBe("SLO endpoint unavailable");
+  });
+
+  it("enters degraded mode when SLO payload fails Zod validation", async () => {
+    vi.mocked(apiGet).mockResolvedValue({
+      data: { p95_latency_ms: "fast" },
+      baseUrl: "http://localhost:8000",
+    });
+
+    const { result } = renderHook(() => useSlo(), { wrapper: createQueryWrapper() });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.degraded).toBe(true);
+    expect(result.current.data).toBeNull();
+    expect(result.current.error).toContain("Invalid SLO payload");
   });
 });
 
@@ -122,7 +162,7 @@ describe("useKnowledgeGraph", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("returns null graphData when movieId is null", () => {
-    const { result } = renderHook(() => useKnowledgeGraph(null));
+    const { result } = renderHook(() => useKnowledgeGraph(null), { wrapper: createQueryWrapper() });
     expect(result.current.graphData).toBeNull();
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();
@@ -130,7 +170,7 @@ describe("useKnowledgeGraph", () => {
 
   it("starts loading when movieId is provided", () => {
     vi.mocked(getKGRecommendations).mockReturnValue(new Promise(() => {}));
-    const { result } = renderHook(() => useKnowledgeGraph(1));
+    const { result } = renderHook(() => useKnowledgeGraph(1), { wrapper: createQueryWrapper() });
     expect(result.current.loading).toBe(true);
   });
 
@@ -147,7 +187,7 @@ describe("useKnowledgeGraph", () => {
     };
     vi.mocked(getKGRecommendations).mockResolvedValue(mockResponse as any);
 
-    const { result } = renderHook(() => useKnowledgeGraph(1));
+    const { result } = renderHook(() => useKnowledgeGraph(1), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -178,7 +218,7 @@ describe("useKnowledgeGraph", () => {
     };
     vi.mocked(getKGRecommendations).mockResolvedValue(mockResponse as any);
 
-    const { result } = renderHook(() => useKnowledgeGraph(1));
+    const { result } = renderHook(() => useKnowledgeGraph(1), { wrapper: createQueryWrapper() });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.graphData!.edges[0].label).toBe("related");
@@ -187,7 +227,7 @@ describe("useKnowledgeGraph", () => {
   it("sets error on API failure", async () => {
     vi.mocked(getKGRecommendations).mockRejectedValue(new Error("Graph unavailable"));
 
-    const { result } = renderHook(() => useKnowledgeGraph(42));
+    const { result } = renderHook(() => useKnowledgeGraph(42), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe("Graph unavailable");
@@ -197,7 +237,7 @@ describe("useKnowledgeGraph", () => {
   it("handles non-Error rejection", async () => {
     vi.mocked(getKGRecommendations).mockRejectedValue("unknown");
 
-    const { result } = renderHook(() => useKnowledgeGraph(42));
+    const { result } = renderHook(() => useKnowledgeGraph(42), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe("Failed to load knowledge graph");
@@ -215,7 +255,7 @@ describe("useKnowledgeGraph", () => {
 
     const { result, rerender } = renderHook(
       ({ id }: { id: number | null }) => useKnowledgeGraph(id),
-      { initialProps: { id: 1 as number | null } },
+      { initialProps: { id: 1 as number | null }, wrapper: createQueryWrapper() },
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));

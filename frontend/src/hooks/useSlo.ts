@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api";
+import { queryKeys } from "../lib/queryClient";
+import { safeValidate, sloResponseSchema } from "../lib/schemas";
 
 export type SloMetrics = {
   p95_latency_ms?: number | null;
@@ -19,55 +21,32 @@ export type UseSloResult = {
 };
 
 /**
- * Fetches live SLO metrics from /v1/platform/slo on mount.
- *
- * Returns { data, loading, error, degraded } where:
- * - degraded=true when the endpoint is unavailable (network error or 5xx)
- * - data is null and no exception is thrown on degraded state
- *
- * Validates: Requirements 6.1, 6.4
+ * Fetches live SLO metrics from /v1/platform/slo via React Query with Zod validation.
+ * Enters degraded=true on network error, 5xx, or schema drift without throwing.
  */
 export function useSlo(): UseSloResult {
-  const [data, setData] = useState<SloMetrics | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [degraded, setDegraded] = useState<boolean>(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function fetchSlo() {
-      setLoading(true);
-      setError(null);
-      setDegraded(false);
-
+  const query = useQuery<SloMetrics, Error>({
+    queryKey: queryKeys.slo(),
+    retry: false,
+    queryFn: async () => {
       try {
         const result = await apiGet<SloMetrics>("/v1/platform/slo", {}, 10000);
-        if (!cancelled) {
-          setData(result.data);
-          setDegraded(false);
+        const parsed = safeValidate(sloResponseSchema, result.data, "slo");
+        if (!parsed.ok) {
+          throw new Error(`Invalid SLO payload: ${parsed.issues.join("; ")}`);
         }
+        return result.data;
       } catch (err) {
-        if (!cancelled) {
-          // Network error or 5xx — enter degraded state without throwing
-          const message = err instanceof Error ? err.message : "SLO endpoint unavailable";
-          setError(message);
-          setData(null);
-          setDegraded(true);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (err instanceof Error) throw err;
+        throw new Error("SLO endpoint unavailable", { cause: err });
       }
-    }
+    },
+  });
 
-    fetchSlo();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { data, loading, error, degraded };
+  return {
+    data: query.data ?? null,
+    loading: query.isLoading,
+    error: query.isError ? query.error.message : null,
+    degraded: query.isError,
+  };
 }

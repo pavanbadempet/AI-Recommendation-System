@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { getKGRecommendations, getRecommendations } from "../api";
+import { queryKeys } from "../lib/queryClient";
 import type { Movie } from "../types";
 
 export type GraphNode = {
@@ -26,106 +27,75 @@ export type UseKnowledgeGraphResult = {
   error: string | null;
 };
 
+function toGraphData(queryMovie: Movie, recommendations: Movie[], defaultEdgeLabel: string): GraphData {
+  const seedId = `movie-${queryMovie.id}`;
+  return {
+    nodes: [
+      { id: seedId, label: queryMovie.title, type: "seed", movie: queryMovie },
+      ...recommendations.map((rec) => ({
+        id: `movie-${rec.id}`,
+        label: rec.title,
+        type: "recommendation" as const,
+        movie: rec,
+      })),
+    ],
+    edges: recommendations.map((rec) => ({
+      source: seedId,
+      target: `movie-${rec.id}`,
+      label: rec.retrieval_stage ?? defaultEdgeLabel,
+    })),
+  };
+}
+
 /**
- * Fetches knowledge-graph recommendations for a given movie ID and transforms
- * the response into a { nodes, edges } structure suitable for D3 rendering.
- *
- * Validates: Requirements 8.1
+ * Fetches knowledge-graph recommendations for a movie ID via React Query and
+ * transforms them into { nodes, edges } for D3 rendering.
  */
 export function useKnowledgeGraph(movieId: number | null): UseKnowledgeGraphResult {
-  const [graphData, setGraphData] = useState<GraphData | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (movieId === null) {
-      setGraphData(null);
-      setError(null);
-      return;
-    }
-
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setGraphData(null);
-
-    const loadGraphData = async () => {
+  const query = useQuery<GraphData, Error>({
+    queryKey: queryKeys.knowledgeGraph(movieId),
+    enabled: movieId !== null,
+    retry: false,
+    queryFn: async () => {
+      if (movieId === null) {
+        return { nodes: [], edges: [] };
+      }
       try {
         const result = await getKGRecommendations(movieId, 12);
-        if (cancelled) return;
-        const { query_movie, recommendations } = result.data;
-        const seedId = `movie-${query_movie.id}`;
-
-        const nodes: GraphNode[] = [
-          { id: seedId, label: query_movie.title, type: "seed", movie: query_movie },
-          ...recommendations.map((rec) => ({
-            id: `movie-${rec.id}`,
-            label: rec.title,
-            type: "recommendation" as const,
-            movie: rec,
-          })),
-        ];
-
-        const edges: GraphEdge[] = recommendations.map((rec) => ({
-          source: seedId,
-          target: `movie-${rec.id}`,
-          label: rec.retrieval_stage ?? "related",
-        }));
-
-        setGraphData({ nodes, edges });
+        return toGraphData(result.data.query_movie, result.data.recommendations, "related");
       } catch (err) {
-        if (cancelled) return;
         const errMsg = err instanceof Error ? err.message : "Failed to load knowledge graph";
-        
-        // Check if error is due to missing KG artifacts (503 / disabled in Tier3 environment)
         if (
           errMsg.includes("503") ||
           errMsg.includes("disabled") ||
           errMsg.includes("missing artifacts") ||
           errMsg.includes("Unavailable")
         ) {
-          console.warn("[APEX] Knowledge Graph service disabled in this environment. Falling back to vector recommendations to populate movie connection graph.");
+          console.warn(
+            "[APEX] Knowledge Graph service disabled in this environment. Falling back to vector recommendations to populate movie connection graph.",
+          );
           try {
             const result = await getRecommendations(movieId, 12);
-            if (cancelled) return;
-            const { query_movie, recommendations } = result.data;
-            const seedId = `movie-${query_movie.id}`;
-
-            const nodes: GraphNode[] = [
-              { id: seedId, label: query_movie.title, type: "seed", movie: query_movie },
-              ...recommendations.map((rec) => ({
-                id: `movie-${rec.id}`,
-                label: rec.title,
-                type: "recommendation" as const,
-                movie: rec,
-              })),
-            ];
-
-            const edges: GraphEdge[] = recommendations.map((rec) => ({
-              source: seedId,
-              target: `movie-${rec.id}`,
-              label: rec.retrieval_stage ?? "similar",
-            }));
-
-            setGraphData({ nodes, edges });
+            return toGraphData(result.data.query_movie, result.data.recommendations, "similar");
           } catch (fallbackErr) {
-            if (cancelled) return;
-            setError(fallbackErr instanceof Error ? fallbackErr.message : "Failed to load movie network");
+            throw new Error(
+              fallbackErr instanceof Error ? fallbackErr.message : "Failed to load movie network",
+              { cause: fallbackErr },
+            );
           }
-        } else {
-          setError(errMsg);
         }
-      } finally {
-        if (!cancelled) setLoading(false);
+        throw new Error(errMsg, { cause: err });
       }
-    };
+    },
+  });
 
-    void loadGraphData();
+  if (movieId === null) {
+    return { graphData: null, loading: false, error: null };
+  }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [movieId]);
-
-  return { graphData, loading, error };
+  return {
+    graphData: query.data ?? null,
+    loading: query.isLoading,
+    error: query.isError ? query.error.message : null,
+  };
 }

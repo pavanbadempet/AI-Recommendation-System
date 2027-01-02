@@ -1,4 +1,5 @@
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
@@ -102,7 +103,12 @@ describe("Cinema UI integrity & honesty checks", () => {
 
   it("Dashboard labels simulated client-side terminal logs honestly", () => {
     vi.mocked(apiGet).mockResolvedValue({ data: { status: "online", movie_count: 10 }, baseUrl: "https://test-api.example.com" });
-    render(<Dashboard />);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(
+      <QueryClientProvider client={client}>
+        <Dashboard />
+      </QueryClientProvider>,
+    );
 
     expect(screen.getByText(/SIMULATED PREVIEW/i)).toBeInTheDocument();
   });
