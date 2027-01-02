@@ -233,6 +233,11 @@ impl AppState {
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty());
 
+        // Keep `ring` as the TLS crypto provider so Alpine musl builds avoid `aws-lc-rs`/`cmake`
+        // while reusing the `ring` crate already required by `sqlx`.
+        #[allow(deprecated)]
+        let _ = rustls::crypto::ring::default_provider().install_default();
+
         let http_client = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(8))
             .build()
