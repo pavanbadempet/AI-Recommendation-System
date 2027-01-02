@@ -25,6 +25,10 @@ jobs:
         working-directory: frontend
         run: bun run lint:fast
 
+      - name: Verify architecture ratchets
+        working-directory: frontend
+        run: bun run verify:arch
+
       - name: Run type check
         working-directory: frontend
         run: bun run type-check

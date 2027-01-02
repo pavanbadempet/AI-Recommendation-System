@@ -14,9 +14,11 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsgo --noEmit",
+    "type-check:tsc": "tsc --noEmit",
     "lint": "eslint src --max-warnings 0 && tsc --noEmit",
     "lint:fast": "oxlint --deny-warnings --ignore-pattern src/generated src",
+    "verify:arch": "bun scripts/verify_architecture.mjs",
     "api:generate": "openapi-typescript src/generated/openapi.json -o src/generated/schema.ts"
   },
   "dependencies": {
@@ -50,6 +52,7 @@
     "@types/react-dom": "^19.2.3",
     "@typescript-eslint/eslint-plugin": "^8.60.0",
     "@typescript-eslint/parser": "^8.60.0",
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-istanbul": "^5.0.0",
     "@vitest/coverage-v8": "^5.0.0",
