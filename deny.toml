@@ -7,6 +7,9 @@ all-features = false
 [advisories]
 version = 2
 yanked = "warn"
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained with no safe upgrade available yet; tracked separately." },
+]
 
 [licenses]
 version = 2

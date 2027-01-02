@@ -13,9 +13,9 @@ name = "apex_server"
 path = "src/main.rs"
 
 [dependencies]
-pyo3 = { version = "0.20", features = ["extension-module", "abi3-py310"] }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
 rayon = "1.8"
-numpy = "0.20"
+numpy = "0.30"
 tokio = { version = "1.35", features = ["full"] }
 axum = "0.8"
 serde = { version = "1.0", features = ["derive"] }

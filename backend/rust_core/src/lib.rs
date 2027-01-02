@@ -1,24 +1,24 @@
+use numpy::{PyArray1, PyArray2, PyArrayMethods};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
-use numpy::{PyArray1, PyArray2};
 use rayon::prelude::*;
 
 #[pyfunction]
 fn blend_scores_rust<'py>(
     py: Python<'py>,
-    scores_list: &PyList,
-    weights: &PyDict,
+    scores_list: &Bound<'py, PyList>,
+    weights: &Bound<'py, PyDict>,
     candidate_ids: Vec<i64>,
-) -> PyResult<&'py PyDict> {
+) -> PyResult<Bound<'py, PyDict>> {
     let n = candidate_ids.len();
     let mut blended = vec![0.0f32; n];
 
     for item in scores_list.iter() {
-        let tuple = item.downcast::<PyTuple>()?;
+        let tuple = item.cast::<PyTuple>()?;
         let name: String = tuple.get_item(0)?.extract()?;
-        let py_array: &PyArray1<f32> = tuple.get_item(1)?.downcast()?;
+        let py_array = tuple.get_item(1)?.cast::<PyArray1<f32>>()?.clone();
 
-        // Look up weight in the weights dictionary, defaulting to 0.0
         let weight: f32 = match weights.get_item(&name)? {
             Some(val) => val.extract::<f32>()?,
             None => 0.0,
@@ -29,13 +29,12 @@ fn blend_scores_rust<'py>(
         }
 
         let readonly = py_array.readonly();
-        let slice = match readonly.as_slice() {
-            Ok(s) => s,
-            Err(e) => return Err(pyo3::exceptions::PyValueError::new_err(format!("NumPy array is not contiguous: {}", e))),
-        };
+        let slice = readonly
+            .as_slice()
+            .map_err(|e| PyValueError::new_err(format!("NumPy array is not contiguous: {}", e)))?;
         let limit = slice.len().min(n);
-        for i in 0..limit {
-            blended[i] += slice[i] * weight;
+        for (dst, &src) in blended[..limit].iter_mut().zip(&slice[..limit]) {
+            *dst += src * weight;
         }
     }
 
@@ -52,26 +51,23 @@ fn mmr_diversify_rust(
     _py: Python<'_>,
     candidate_indices: Vec<i32>,
     relevance: Vec<f32>,
-    vectors: &PyArray2<f32>,
+    vectors: &Bound<'_, PyArray2<f32>>,
     n: usize,
     lambda_param: f32,
 ) -> PyResult<Vec<usize>> {
     let num_candidates = candidate_indices.len();
-    if num_candidates == 0 {
+    if num_candidates == 0 || n == 0 {
         return Ok(vec![]);
     }
 
     let readonly_vectors = vectors.readonly();
     let array_view = readonly_vectors.as_array();
-    let dim = array_view.shape()[1];
 
     let mut selected = Vec::with_capacity(n);
     let mut remaining: Vec<usize> = (0..num_candidates).collect();
 
-    // Select the first item immediately (highest relevance candidate)
-    if num_candidates > 0 {
-        selected.push(remaining.remove(0));
-    }
+    // Select the first item immediately (highest relevance candidate).
+    selected.push(remaining.remove(0));
 
     while !remaining.is_empty() && selected.len() < n {
         let mut best_remaining_idx = 0;
@@ -80,7 +76,6 @@ fn mmr_diversify_rust(
         for (idx, &cand_pos) in remaining.iter().enumerate() {
             let cand_row = candidate_indices[cand_pos];
             if cand_row < 0 {
-                // Fallback score if no vector exists
                 let score = lambda_param * relevance[cand_pos];
                 if score > best_score {
                     best_score = score;
@@ -90,30 +85,28 @@ fn mmr_diversify_rust(
             }
 
             let cand_row_view = array_view.row(cand_row as usize);
-            let cand_slice = match cand_row_view.as_slice() {
-                Some(s) => s,
-                None => continue,
+            let Some(cand_slice) = cand_row_view.as_slice() else {
+                continue;
             };
 
             let mut max_similarity = 0.0f32;
 
-            for &sel_pos in selected.iter() {
+            for &sel_pos in &selected {
                 let sel_row = candidate_indices[sel_pos];
                 if sel_row < 0 {
                     continue;
                 }
 
                 let sel_row_view = array_view.row(sel_row as usize);
-                let sel_slice = match sel_row_view.as_slice() {
-                    Some(s) => s,
-                    None => continue,
+                let Some(sel_slice) = sel_row_view.as_slice() else {
+                    continue;
                 };
 
-                // Vectorized dot product calculation
-                let mut dot = 0.0f32;
-                for i in 0..dim {
-                    dot += cand_slice[i] * sel_slice[i];
-                }
+                let dot: f32 = cand_slice
+                    .iter()
+                    .zip(sel_slice.iter())
+                    .map(|(&a, &b)| a * b)
+                    .sum();
                 if dot > max_similarity {
                     max_similarity = dot;
                 }
@@ -135,35 +128,37 @@ fn mmr_diversify_rust(
 #[pyfunction]
 fn collaborative_candidates_rust(
     _py: Python<'_>,
-    item_matrix: &PyArray2<f32>,
-    user_vec: &PyArray1<f32>,
-    item_ids: &PyArray1<i32>,
+    item_matrix: &Bound<'_, PyArray2<f32>>,
+    user_vec: &Bound<'_, PyArray1<f32>>,
+    item_ids: &Bound<'_, PyArray1<i32>>,
     top_k: usize,
 ) -> PyResult<Vec<(i32, f32)>> {
     let item_matrix_readonly = item_matrix.readonly();
     let item_matrix_view = item_matrix_readonly.as_array();
 
     let user_vec_readonly = user_vec.readonly();
-    let user_vec_slice = match user_vec_readonly.as_slice() {
-        Ok(s) => s,
-        Err(e) => return Err(pyo3::exceptions::PyValueError::new_err(format!("User vector is not contiguous: {}", e))),
-    };
+    let user_vec_slice = user_vec_readonly
+        .as_slice()
+        .map_err(|e| PyValueError::new_err(format!("User vector is not contiguous: {}", e)))?;
 
     let item_ids_readonly = item_ids.readonly();
-    let item_ids_slice = match item_ids_readonly.as_slice() {
-        Ok(s) => s,
-        Err(e) => return Err(pyo3::exceptions::PyValueError::new_err(format!("Item IDs array is not contiguous: {}", e))),
-    };
+    let item_ids_slice = item_ids_readonly
+        .as_slice()
+        .map_err(|e| PyValueError::new_err(format!("Item IDs array is not contiguous: {}", e)))?;
 
     let num_items = item_matrix_view.shape()[0];
     let dim = item_matrix_view.shape()[1];
 
     if num_items != item_ids_slice.len() {
-        return Err(pyo3::exceptions::PyValueError::new_err("item_matrix row count does not match item_ids length"));
+        return Err(PyValueError::new_err(
+            "item_matrix row count does not match item_ids length",
+        ));
     }
 
     if dim != user_vec_slice.len() {
-        return Err(pyo3::exceptions::PyValueError::new_err("item_matrix column count does not match user_vec length"));
+        return Err(PyValueError::new_err(
+            "item_matrix column count does not match user_vec length",
+        ));
     }
 
     let mut scores: Vec<(usize, f32)> = (0..num_items)
@@ -171,20 +166,16 @@ fn collaborative_candidates_rust(
         .map(|idx| {
             let row = item_matrix_view.row(idx);
             let dot = match row.as_slice() {
-                Some(slice) => {
-                    let mut sum = 0.0f32;
-                    for i in 0..dim {
-                        sum += slice[i] * user_vec_slice[i];
-                    }
-                    sum
-                }
-                None => {
-                    let mut sum = 0.0f32;
-                    for i in 0..dim {
-                        sum += row[i] * user_vec_slice[i];
-                    }
-                    sum
-                }
+                Some(slice) => slice
+                    .iter()
+                    .zip(user_vec_slice.iter())
+                    .map(|(&a, &b)| a * b)
+                    .sum(),
+                None => row
+                    .iter()
+                    .zip(user_vec_slice.iter())
+                    .map(|(&a, &b)| a * b)
+                    .sum(),
             };
             (idx, dot)
         })
@@ -196,7 +187,8 @@ fn collaborative_candidates_rust(
         let (_, _mid, _) = scores.select_nth_unstable_by(top_k, |a, b| {
             b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal)
         });
-        scores[0..top_k].sort_unstable_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+        scores[0..top_k]
+            .sort_unstable_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
         scores.truncate(top_k);
     }
 
@@ -221,9 +213,13 @@ fn fast_rerank_blend_rust(
 
     let mut min_score = f32::INFINITY;
     let mut max_score = f32::NEG_INFINITY;
-    for &s in scores.iter() {
-        if s < min_score { min_score = s; }
-        if s > max_score { max_score = s; }
+    for &s in &scores {
+        if s < min_score {
+            min_score = s;
+        }
+        if s > max_score {
+            max_score = s;
+        }
     }
 
     let diff = max_score - min_score;
@@ -238,7 +234,7 @@ fn fast_rerank_blend_rust(
             1.0
         };
         let prev = similarity_scores[i];
-        ranker_scores[i] = (learned * 1000000.0).round() / 1000000.0;
+        ranker_scores[i] = (learned * 1_000_000.0).round() / 1_000_000.0;
         blended_scores[i] = blend_weight * learned + (1.0 - blend_weight) * prev;
     }
 
@@ -248,30 +244,31 @@ fn fast_rerank_blend_rust(
 #[pyfunction]
 fn simd_score_candidates_rust(
     _py: Python<'_>,
-    candidate_matrix: &PyArray2<f32>,
-    query_vector: &PyArray1<f32>,
+    candidate_matrix: &Bound<'_, PyArray2<f32>>,
+    query_vector: &Bound<'_, PyArray1<f32>>,
 ) -> PyResult<Vec<f32>> {
     let matrix_readonly = candidate_matrix.readonly();
     let matrix_view = matrix_readonly.as_array();
 
     let query_readonly = query_vector.readonly();
-    let query_slice = match query_readonly.as_slice() {
-        Ok(s) => s,
-        Err(e) => return Err(pyo3::exceptions::PyValueError::new_err(format!("Query vector is not contiguous: {}", e))),
-    };
+    let query_slice = query_readonly
+        .as_slice()
+        .map_err(|e| PyValueError::new_err(format!("Query vector is not contiguous: {}", e)))?;
 
     let num_rows = matrix_view.shape()[0];
     let dim = matrix_view.shape()[1];
 
     if dim != query_slice.len() {
-        return Err(pyo3::exceptions::PyValueError::new_err("matrix column count does not match query vector length"));
+        return Err(PyValueError::new_err(
+            "matrix column count does not match query vector length",
+        ));
     }
 
     let scores: Vec<f32> = (0..num_rows)
         .into_par_iter()
         .map(|idx| {
             let row = matrix_view.row(idx);
-            let dot = match row.as_slice() {
+            match row.as_slice() {
                 Some(slice) => {
                     let mut sum = 0.0f32;
                     let chunk_size = 4;
@@ -287,15 +284,12 @@ fn simd_score_candidates_rust(
                     }
                     sum
                 }
-                None => {
-                    let mut sum = 0.0f32;
-                    for i in 0..dim {
-                        sum += row[i] * query_slice[i];
-                    }
-                    sum
-                }
-            };
-            dot
+                None => row
+                    .iter()
+                    .zip(query_slice.iter())
+                    .map(|(&a, &b)| a * b)
+                    .sum(),
+            }
         })
         .collect();
 
@@ -305,7 +299,7 @@ fn simd_score_candidates_rust(
 #[pyfunction]
 fn fast_feature_hash_rust(tokens: Vec<String>, num_buckets: usize) -> PyResult<Vec<usize>> {
     if num_buckets == 0 {
-        return Err(pyo3::exceptions::PyValueError::new_err("num_buckets must be > 0"));
+        return Err(PyValueError::new_err("num_buckets must be > 0"));
     }
 
     let hashes: Vec<usize> = tokens
@@ -323,33 +317,31 @@ fn fast_feature_hash_rust(tokens: Vec<String>, num_buckets: usize) -> PyResult<V
 #[pyfunction]
 fn fast_cosine_similarity_rust(
     _py: Python<'_>,
-    vec_a: &PyArray1<f32>,
-    vec_b: &PyArray1<f32>,
+    vec_a: &Bound<'_, PyArray1<f32>>,
+    vec_b: &Bound<'_, PyArray1<f32>>,
 ) -> PyResult<f32> {
     let a_readonly = vec_a.readonly();
-    let a_slice = match a_readonly.as_slice() {
-        Ok(s) => s,
-        Err(e) => return Err(pyo3::exceptions::PyValueError::new_err(format!("vec_a is not contiguous: {}", e))),
-    };
+    let a_slice = a_readonly
+        .as_slice()
+        .map_err(|e| PyValueError::new_err(format!("vec_a is not contiguous: {}", e)))?;
 
     let b_readonly = vec_b.readonly();
-    let b_slice = match b_readonly.as_slice() {
-        Ok(s) => s,
-        Err(e) => return Err(pyo3::exceptions::PyValueError::new_err(format!("vec_b is not contiguous: {}", e))),
-    };
+    let b_slice = b_readonly
+        .as_slice()
+        .map_err(|e| PyValueError::new_err(format!("vec_b is not contiguous: {}", e)))?;
 
     if a_slice.len() != b_slice.len() {
-        return Err(pyo3::exceptions::PyValueError::new_err("Vector lengths do not match"));
+        return Err(PyValueError::new_err("Vector lengths do not match"));
     }
 
     let mut dot = 0.0f32;
     let mut norm_a = 0.0f32;
     let mut norm_b = 0.0f32;
 
-    for i in 0..a_slice.len() {
-        dot += a_slice[i] * b_slice[i];
-        norm_a += a_slice[i] * a_slice[i];
-        norm_b += b_slice[i] * b_slice[i];
+    for (&a, &b) in a_slice.iter().zip(b_slice.iter()) {
+        dot += a * b;
+        norm_a += a * a;
+        norm_b += b * b;
     }
 
     if norm_a == 0.0 || norm_b == 0.0 {
@@ -380,7 +372,7 @@ fn rust_time_decay_score_rust(
     half_life_days: f64,
 ) -> PyResult<Vec<f32>> {
     if half_life_days <= 0.0 {
-        return Err(pyo3::exceptions::PyValueError::new_err("half_life_days must be > 0"));
+        return Err(PyValueError::new_err("half_life_days must be > 0"));
     }
 
     let seconds_in_day = 86400.0;
@@ -444,7 +436,7 @@ fn fast_softmax_rust(scores: Vec<f32>, temperature: f32) -> PyResult<Vec<f32>> {
 }
 
 #[pymodule]
-fn rust_core(_py: Python<'_>, m: &PyModule) -> PyResult<()> {
+fn rust_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(blend_scores_rust, m)?)?;
     m.add_function(wrap_pyfunction!(mmr_diversify_rust, m)?)?;
     m.add_function(wrap_pyfunction!(collaborative_candidates_rust, m)?)?;
